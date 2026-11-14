@@ -10,6 +10,6 @@ skills/
     scripts/          # optional: helper scripts the skill runs
 ```
 
-Start from [`templates/SKILL.template.md`](../templates/SKILL.template.md) and read [CONTRIBUTING.md](../CONTRIBUTING.md) before adding one.
+New skills start from [`templates/SKILL.template.md`](../templates/SKILL.template.md).
 
-No skills have been published yet.
+No skills yet.
