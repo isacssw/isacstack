@@ -182,7 +182,8 @@ def main():
     (project / "renders").mkdir(exist_ok=True)
     srt = []
     for i, s in enumerate(sentences):
-        srt += [str(i + 1), f"{srt_time(s[0]['s'])} --> {srt_time(s[-1]['e'] + 0.2)}", " ".join(w["t"] for w in s), ""]
+        end = min(s[-1]["e"] + 0.2, sentences[i + 1][0]["s"]) if i + 1 < len(sentences) else s[-1]["e"] + 0.2
+        srt += [str(i + 1), f"{srt_time(s[0]['s'])} --> {srt_time(end)}", " ".join(w["t"] for w in s), ""]
     (project / "renders/captions.srt").write_text("\n".join(srt))
 
     html = (project / "src/index.template.html").read_text()

@@ -28,7 +28,7 @@ Warm off-white paper with a subtle watercolor or pencil texture. Dark navy, slig
 
 Use orange or red sparingly for a problem, warning, or feedback loop, and green for a supported success. Pair color with words or symbols. Route arrows cleanly with visible endpoints. Avoid a glossy dashboard look, photorealism, 3D, dark backgrounds, tiny text, and clutter. Prefer landscape for broad flows.
 
-Inspect the most relevant one or two references before generating. Match their style and clarity, not their subject.
+Inspect the most relevant one or two references before drawing. Match their style and clarity, not their subject.
 
 - [Simple staged process](references/workflow-steps.png): rounded panels, numbered stages, feedback arrow, small legend.
 - [Failure and load explanation](references/failure-explanation.png): a main system flow with an emphasized causal sequence below it.
@@ -38,10 +38,18 @@ Inspect the most relevant one or two references before generating. Match their s
 
 ## Generate and deliver
 
-Use your image-generation tool to produce a raster image; the hand-drawn image is the deliverable. If the tool accepts style references, pass the inspected references and state that their subject matter must not be copied; otherwise describe their appearance in the prompt.
+With an image-generation tool, use it to produce a raster image; the hand-drawn image is the deliverable. If the tool accepts style references, pass the inspected references and state that their subject matter must not be copied; otherwise describe their appearance in the prompt. The prompt should include the takeaway, composition, exact short labels, arrow directions, system boundaries, any warning or uncertainty, and the style above. Ask for readable text and an uncluttered layout. When revising an existing diagram, keep the edit target separate from style references.
 
-The prompt should include the takeaway, composition, exact short labels, arrow directions, system boundaries, any warning or uncertainty, and the style above. Ask for readable text and an uncluttered layout. When revising an existing diagram, keep the edit target separate from style references.
+Without one (Claude Code, for example), draw it as a page and render it to PNG. Copy `template/sketch.html` from this skill's directory to a scratch folder outside the project, replace the body of `DRAW()` using its helpers (`title`, `box`, `pill`, `arrow`, `icon`, `text`) on the 1600×1000 canvas, then screenshot it with any headless Chromium (Chrome, Chromium, Edge, Brave, or a Playwright-cached build):
 
-Check labels, arrow directions, completeness, legibility, and whether the problem or decision is apparent. If a material error remains, make one focused correction and check again; if it still misrepresents the topic, say so. If image generation is unavailable, explain the limitation; do not silently substitute Mermaid or HTML.
+```bash
+"<chromium>" --headless --hide-scrollbars --window-size=1600,1000 --virtual-time-budget=8000 --screenshot="$PWD/out.png" "file://$PWD/sketch.html"
+# no browser installed:
+npx -y playwright@1.59.1 install chromium && npx -y playwright@1.59.1 screenshot --viewport-size "1600, 1000" --wait-for-timeout 3000 "file://$PWD/sketch.html" "$PWD/out.png"
+```
 
-Show the final image inline (native image output or a Markdown embed with an absolute path), or save it where the user asked. Keep accompanying prose to the takeaway or an essential uncertainty. Do not change project files just to give a conversational explanation.
+The page loads rough.js and the Mali font from a CDN, so it needs network access. Keep labels at 26px or more and leave room between boxes for arrow labels.
+
+Look at the image. Check labels, spelling, arrow directions, completeness, legibility, clipped or overlapping text, and whether the problem or decision is apparent. If a material error remains, make one focused correction and check again; if it still misrepresents the topic, say so. Do not substitute Mermaid or an unrendered HTML page for the image.
+
+Show the final image inline (native image output or a Markdown embed with an absolute path) and give the file's absolute path, or save it where the user asked. Keep accompanying prose to the takeaway or an essential uncertainty. Do not change project files just to give a conversational explanation.

@@ -1,0 +1,114 @@
+<!doctype html>
+<!-- Hand-drawn diagram page for agents without an image tool. Copy it, edit only DRAW below, render to PNG. -->
+<html>
+<head>
+<meta charset="utf-8">
+<script>onerror = (m, _, l) => document.addEventListener("DOMContentLoaded", () => document.body.insertAdjacentHTML("beforeend",
+  `<pre style="position:absolute;z-index:9;left:20px;top:20px;color:#d9480f;font:28px monospace">${m} (line ${l})</pre>`));</script>
+<script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Mali:wght@500;700&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1600px; height: 1000px; overflow: hidden; background: #f7f1e6; }
+  svg { position: absolute; inset: 0; }
+  .t { position: absolute; font-family: Mali, "Comic Sans MS", cursive; color: #1f2a44; line-height: 1.15;
+       display: flex; flex-direction: column; justify-content: center; text-align: center; }
+  .t i { font-style: normal; font-weight: 500; font-size: .7em; color: #4d5a75; }
+</style>
+</head>
+<body>
+<svg id="ink" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <filter id="wc"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="12" result="d"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="9" result="m"/>
+    <feColorMatrix in="m" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.1 0 0 0 .3" result="a"/>
+    <feComposite in="d" in2="a" operator="in"/></filter>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" seed="7"/>
+    <feColorMatrix values="0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .28 0 0 0 .1 0"/></filter>
+  <rect width="1600" height="1000" filter="url(#grain)"/>
+</svg>
+<script>
+const W = 1600, H = 1000, svg = document.getElementById("ink"), rc = rough.svg(svg);
+const INK = { navy: "#1f2a44", red: "#d9480f", orange: "#e8590c", green: "#2f8a4b", muted: "#4d5a75" };
+const WASH = { blue: "#cfe3f6", lavender: "#e2d9f4", mint: "#cbead6", yellow: "#fbecb0", peach: "#fad5bf", pink: "#f7d3e0", red: "#f9c9bd", white: "#fffaf0", none: null };
+const ink = (c) => INK[c] || c || INK.navy;
+const rr = (x, y, w, h, r) => `M${x + r},${y} h${w - 2 * r} q${r},0 ${r},${r} v${h - 2 * r} q0,${r} -${r},${r} h-${w - 2 * r} q-${r},0 -${r},-${r} v-${h - 2 * r} q0,-${r} ${r},-${r}z`;
+const add = (n) => (svg.appendChild(n), n);
+function text(x, y, w, h, html, { size = 30, color, bold = true, align = "center" } = {}) {
+  const d = document.createElement("div");
+  d.className = "t";
+  Object.assign(d.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px", fontSize: size + "px",
+    color: ink(color), fontWeight: bold ? 700 : 400, textAlign: align, alignItems: align === "left" ? "flex-start" : "center" });
+  d.innerHTML = html;
+  document.body.appendChild(d);
+  for (let s = size; s > 18 && (d.scrollWidth > w + 1 || d.scrollHeight > h + 1); s -= 2) d.style.fontSize = s - 2 + "px"; // shrink to fit
+}
+const textW = (t, size) => { const c = (textW.c ||= document.createElement("canvas").getContext("2d"));
+  c.font = `700 ${size}px Mali`; return c.measureText(t.replace(/<[^>]+>/g, "")).width; };
+function wash(d, fill, opacity = 0.9) {
+  fill = fill in WASH ? WASH[fill] : fill;
+  if (!fill) return;
+  const p = add(document.createElementNS("http://www.w3.org/2000/svg", "path"));
+  Object.entries({ d, fill, opacity, filter: "url(#wc)" }).forEach(([k, v]) => p.setAttribute(k, v));
+}
+// Rounded panel: wash + wobbly navy outline + centred label (HTML: <br> for line breaks, <i>small caption</i>).
+function box(x, y, w, h, label = "", { fill = "blue", stroke, dash, size = 32, r = 28, labelTop = false } = {}) {
+  wash(rr(x + 4, y + 5, w - 2, h - 2, r), fill);
+  add(rc.path(rr(x, y, w, h, r), { stroke: ink(stroke), strokeWidth: 3, roughness: 1.1, bowing: 1.5, strokeLineDash: dash ? [14, 10] : undefined }));
+  if (label) labelTop ? text(x, y + 12, w, size * 1.6, label, { size }) : text(x + 24, y + 8, w - 48, h - 16, label, { size });
+}
+// Small rounded tag, e.g. an arrow label or a status chip.
+function pill(cx, cy, label, { fill = "lavender", size = 26, color } = {}) {
+  const w = textW(label, size) + 44, h = size * 1.7;
+  wash(rr(cx - w / 2, cy - h / 2, w, h, h / 2), fill, 0.95);
+  text(cx - w / 2, cy - h / 2, w, h, label, { size, color });
+}
+// Polyline arrow through [[x,y],...] with the head on the last point. Prefer right-angle elbows.
+function arrow(pts, { color, dash, both, label, at = 0.5, labelFill = "white" } = {}) {
+  const o = { stroke: ink(color), strokeWidth: 3, roughness: 0.9, bowing: 1, strokeLineDash: dash ? [12, 9] : undefined };
+  add(rc.linearPath(pts, o));
+  const head = (a, b) => { const t = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    [-0.5, 0.5].forEach((s) => add(rc.line(b[0], b[1], b[0] - 20 * Math.cos(t + s), b[1] - 20 * Math.sin(t + s), { ...o, strokeLineDash: undefined }))); };
+  head(pts[pts.length - 2], pts[pts.length - 1]);
+  if (both) head(pts[1], pts[0]);
+  if (label) { const i = Math.min(pts.length - 2, Math.floor(at * (pts.length - 1))), a = pts[i], b = pts[i + 1];
+    const flat = Math.abs(b[1] - a[1]) < Math.abs(b[0] - a[0]), w = textW(label, 26) + 44;
+    pill((a[0] + b[0]) / 2 + (flat ? 0 : w / 2 + 14), (a[1] + b[1]) / 2 - (flat ? 32 : 0), label, { fill: labelFill }); }
+}
+// Line icons: person, db, server, doc, gear, bell, check, cross, warning. (cx, cy) is the centre.
+function icon(type, cx, cy, s = 60, color) {
+  const o = { stroke: ink(color || (type === "check" ? "green" : type === "cross" || type === "warning" ? "red" : "navy")), strokeWidth: 3, roughness: 0.8 }, h = s / 2;
+  const P = { person: () => [rc.circle(cx, cy - h * .45, s * .4, o), rc.path(`M${cx - h * .7},${cy + h} q0,-${h * .9} ${h * .7},-${h * .9} q${h * .7},0 ${h * .7},${h * .9}`, o)],
+    db: () => [rc.ellipse(cx, cy - h * .6, s * .9, s * .3, o), rc.path(`M${cx - s * .45},${cy - h * .6} v${s * .75} a${s * .45},${s * .15} 0 0 0 ${s * .9},0 v-${s * .75} M${cx - s * .45},${cy} a${s * .45},${s * .15} 0 0 0 ${s * .9},0`, o)],
+    server: () => [rc.rectangle(cx - h * .8, cy - h, s * .8, s * .45, o), rc.rectangle(cx - h * .8, cy + h * .05, s * .8, s * .45, o), rc.circle(cx - h * .45, cy - h * .55, 5, o), rc.circle(cx - h * .45, cy + h * .5, 5, o)],
+    doc: () => [rc.path(`M${cx - h * .7},${cy - h} h${s * .5} l${s * .2},${s * .2} v${s * .8} h-${s * .7}z M${cx - h * .4},${cy - h * .2} h${s * .4} M${cx - h * .4},${cy + h * .2} h${s * .4}`, o)],
+    gear: () => [rc.circle(cx, cy, s * .55, o), rc.circle(cx, cy, s * .2, o), ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => rc.line(cx + Math.cos(k * .785) * s * .28, cy + Math.sin(k * .785) * s * .28, cx + Math.cos(k * .785) * s * .45, cy + Math.sin(k * .785) * s * .45, o))],
+    bell: () => [rc.path(`M${cx - h * .7},${cy + h * .5} q${h * .2},-${h * .2} ${h * .2},-${h * .8} q0,-${h * .7} ${h * .5},-${h * .7} q${h * .5},0 ${h * .5},${h * .7} q0,${h * .6} ${h * .2},${h * .8}z`, o), rc.circle(cx, cy + h * .75, s * .15, o)],
+    check: () => [rc.linearPath([[cx - h * .7, cy], [cx - h * .2, cy + h * .5], [cx + h * .8, cy - h * .6]], { ...o, strokeWidth: 5 })],
+    cross: () => [rc.line(cx - h * .6, cy - h * .6, cx + h * .6, cy + h * .6, { ...o, strokeWidth: 5 }), rc.line(cx + h * .6, cy - h * .6, cx - h * .6, cy + h * .6, { ...o, strokeWidth: 5 })],
+    warning: () => [rc.polygon([[cx, cy - h], [cx + h, cy + h * .8], [cx - h, cy + h * .8]], o), rc.line(cx, cy - h * .35, cx, cy + h * .25, o), rc.circle(cx, cy + h * .5, 4, o)] };
+  (P[type] || P.doc)().forEach(add);
+}
+// Title centred at the top with small sparkle marks.
+function title(t, { size = 64, y = 30 } = {}) {
+  text(0, y, W, size * 1.4, t, { size });
+  const half = textW(t, size) / 2 + 30;
+  [-1, 1].forEach((s) => [-0.5, 0, 0.5].forEach((a) => add(rc.line(W / 2 + s * half, y + size * .7 + a * 40, W / 2 + s * (half + 34), y + size * .7 + a * 60, { stroke: "#f2b81b", strokeWidth: 5, roughness: .5 }))));
+}
+
+function DRAW() {
+  // ---- Replace this example with the diagram. Canvas is 1600x1000; keep 40px margins. ----
+  title("Example: request flow");
+  box(80, 200, 1440, 700, "", { fill: "lavender", dash: true });
+  box(140, 380, 360, 220, "Web app<br><i>user saves a task</i>", { fill: "blue" });
+  box(620, 380, 360, 220, "API", { fill: "yellow" });
+  box(1100, 380, 360, 220, "Database", { fill: "mint" });
+  arrow([[500, 490], [620, 490]], { label: "save" });
+  arrow([[800, 600], [800, 700]], { label: "async", dash: true, color: "orange" });
+  arrow([[980, 490], [1100, 490]]);
+  icon("db", 1280, 540, 60);
+  pill(800, 760 + 40, "1. Save  2. Store  3. Confirm", { fill: "peach" });
+}
+Promise.all(["700 30px Mali", "500 30px Mali"].map((f) => document.fonts.load(f))).finally(() => document.fonts.ready.then(DRAW));
+</script>
+</body>
+</html>

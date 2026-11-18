@@ -38,6 +38,8 @@ python3 "$SKILL_DIR/scripts/build.py" <project>
 
 `build.py` regenerates voice and timings only when the narration or voice settings change (first run downloads the Kokoro model to `~/.cache/explainer-video/kokoro`; needs `uv`, `ffmpeg`, `node`). It prints each cue's time and the alignment rate; below 85% means a word was misheard or misspelled and cue times may drift. Voice settings live in `video.json` (`voice`, `speed`, `paragraphPause`). Other good voices: `am_michael`, `bf_emma`, `bm_george`.
 
+The first build and render need network access (npm packages, the Kokoro and Whisper models, a headless Chrome, CDN fonts). In a sandbox without network, ask to run `build.py` and `hf.sh` with network access rather than working around the failures.
+
 ## 4. Draw the boards (`scene.js`)
 
 Read `references/api.md` before writing `scene.js` and copy patterns from `examples/how-this-video-was-made/`. Rules:
