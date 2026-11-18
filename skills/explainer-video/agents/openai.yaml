@@ -1,0 +1,4 @@
+interface:
+  display_name: "Explainer video"
+  short_description: "Narrated hand-drawn explainer video for a spike, PR or design"
+  default_prompt: "Use $explainer-video to make a short narrated, hand-drawn explainer video of the current topic that I can share with the team."

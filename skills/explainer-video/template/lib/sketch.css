@@ -1,0 +1,46 @@
+:root {
+  --paper: #f7f1e6;
+  --ink: #1f2a44;
+  --muted: #4d5a75;
+  --hand: "Kalam", "Patrick Hand", cursive;
+  --print: "Patrick Hand", "Kalam", cursive;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); color: var(--ink); }
+#root { position: relative; width: 100%; height: 100%; }
+.clip { position: absolute; inset: 0; }
+.grain, .boards, .board { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.board { opacity: 0; }
+.cam { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.ink { position: absolute; inset: 0; width: 1920px; height: 1080px; overflow: visible; }
+
+.t { position: absolute; color: var(--ink); opacity: 0; font-family: var(--print); font-size: 28px; white-space: nowrap; }
+.t.hand, .t .lbl { font-family: var(--hand); font-weight: 700; }
+.t.mono, .t.mono .lbl { font-family: var(--mono); font-weight: 500; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+.box-text { display: flex; flex-direction: column; justify-content: center; gap: 4px; white-space: normal; }
+.box-text.left { align-items: flex-start; justify-content: flex-start; }
+.box-text.center { align-items: center; text-align: center; }
+.box-text .sub { font-family: var(--print); color: var(--muted); line-height: 1.15; }
+.box-text .lbl { line-height: 1.15; }
+.box-text.plain .lbl { font-family: var(--print); font-weight: 400; }
+.code-line { font-size: 28px; white-space: pre; color: var(--ink); }
+.code-line.add { color: #1d6b37; }
+.code-line.del { color: #a8321a; }
+
+.veil { position: absolute; inset: 0; background: rgba(247, 241, 230, 0.9); opacity: 0; }
+.stamp {
+  position: absolute; left: 960px; top: 430px; transform: translate(-50%, -50%) rotate(-3deg);
+  font-family: var(--hand); font-weight: 700; font-size: 84px; white-space: nowrap; opacity: 0;
+  padding: 18px 54px 10px; background: var(--paper); border: 5px solid;
+  border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px;
+}
+.stamp-sub { position: absolute; left: 0; right: 0; top: 580px; text-align: center; font-family: var(--print); font-size: 40px; opacity: 0; }
+
+.captions {
+  position: absolute; left: 0; right: 0; top: 880px; height: 200px;
+  background: linear-gradient(to bottom, rgba(247, 241, 230, 0), var(--paper) 22%);
+  display: flex; align-items: center; justify-content: center;
+}
+.sentence { position: absolute; max-width: 1600px; text-align: center; font-family: var(--print); font-size: 46px; line-height: 1.3; opacity: 0; }
+.sentence span { color: #6f7890; border-radius: 6px; }

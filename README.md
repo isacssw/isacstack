@@ -21,6 +21,7 @@ cp -R isacstack/skills/<name> ~/.codex/skills/    # Codex
 | Skill | Say | What it does |
 |---|---|---|
 | [show-visually](skills/show-visually/SKILL.md) | "show visually" | Turns the architecture, bug, plan or flow under discussion into a hand-drawn explanatory diagram. Needs an image-generation tool. |
+| [explainer-video](skills/explainer-video/SKILL.md) | "make an explainer video" | Turns a spike, PR, architecture or decision into a 1–3 minute narrated, hand-drawn MP4 with synced captions. Needs `uv`, `ffmpeg` and Node. |
 
 ## License
 
