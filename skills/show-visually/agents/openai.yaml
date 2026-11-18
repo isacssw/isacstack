@@ -1,0 +1,4 @@
+interface:
+  display_name: "Show visually"
+  short_description: "Explain the current topic with hand-drawn diagrams"
+  default_prompt: "Use $show-visually to explain the current topic in a hand-drawn image, making the problem and the key relationships clear."

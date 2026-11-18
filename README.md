@@ -20,6 +20,7 @@ cp -R isacstack/skills/<name> ~/.codex/skills/    # Codex
 
 | Skill | Say | What it does |
 |---|---|---|
+| [show-visually](skills/show-visually/SKILL.md) | "show visually" | Turns the architecture, bug, plan or flow under discussion into a hand-drawn explanatory diagram. Needs an image-generation tool. |
 
 ## License
 
