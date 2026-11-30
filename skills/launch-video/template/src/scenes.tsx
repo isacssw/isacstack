@@ -59,7 +59,7 @@ const step = (i: 0 | 1 | 2): SceneDef => {
     const ok = progressAt(frame, done + 10, 12);
     return (
       <AbsoluteFill>
-        <Headline eyebrow={`0${i + 1} / 03`} title={s.title} sub={s.sub} />
+        <Headline title={s.title} sub={s.sub} />
         <Stage y={40}>
           <Card glow={ok > 0.5} style={{ ...appear(card, 30), width: 1000, minHeight: 330, padding: '30px 36px', display: 'flex', flexDirection: 'column', gap: 20 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: C.faint, fontSize: 22 }}><Terminal size={22} />Terminal</div>
