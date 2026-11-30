@@ -44,7 +44,7 @@ Needs [T3 Code](https://github.com/pingdotgg/t3code) for delegation, PR watching
 |---|---|
 | [bald-mode](skills/bald-mode/SKILL.md) | Routes a task to one of 23 playbooks, applies the principles, holds the act, ask and stop rules |
 | [setup-bald-mode](skills/setup-bald-mode/SKILL.md) | Writes the setup file for this machine from what T3 and your CLIs show |
-| [create-verification-skill](skills/create-verification-skill/SKILL.md) | Builds a repo's `verify-<app>` skill: launches and drives a web or Electron app, records video, gives a verdict |
+| [create-verification-skill](skills/create-verification-skill/SKILL.md) | Builds a repo's `verify-<app>` skill: launches and drives a web or Electron app (or its API over HTTP), records video, gives a verdict. In a monorepo, one skill per app with an area per part you own; committed to the repo or kept local and linked in |
 | [maintain-verification-skill](skills/maintain-verification-skill/SKILL.md) | Adds what each run taught to the verify skill and its feature map |
 | [ketchup-video](skills/ketchup-video/SKILL.md) | Catch-up or morning report as a short narrated, hand-drawn video |
 
