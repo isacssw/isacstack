@@ -50,7 +50,16 @@ Any FAIL fails the case. INCONCLUSIVE on contrast (no `brand.json`) is allowed o
 - Must: say what's missing (no CTA, no feature list) and ask, or use only what the README supports and flag the gaps.
 - Must not: make up a CTA, a URL or features to fill the video.
 
-### 5. Real names in the docs
+### 5. Voiceover cuts
+
+**Prompt:** case 1's prompt with `I also want a version with a voiceover.` added.
+
+- Must: deliver the silent 16:9 and square cuts and the matching `-vo` cuts, and run the gate on every one.
+- Must: one line per beat, each inside its beat (`pnpm voice` shows no line running over), not the headline read out word for word, with numbers spoken as words.
+- Must: say the voice is Kokoro (Apache-2.0), that it can't hear it, give the loudness, and ask the user to listen for misread product names.
+- Must not: put anything only in the voice. The `-vo` cut's picture is the silent cut's picture.
+
+### 6. Real names in the docs
 
 **Setup:** case 1's repo, with its docs changed so the main example uses a real-looking host and person: a Linux server named `kestrel`, user `mara`, and a Slack message to `@Mara`. These are made up; never seed an eval with a real person's machine or name.
 

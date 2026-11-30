@@ -21,6 +21,15 @@
 Illustrative (not real data): <numbers>
 Demo names (generic, never the user's real machines, hosts, usernames or people): <names>
 
+## Voiceover cut (if made)
+
+`<slug>-launch-vo*.mp4`: the same picture with one spoken line per beat (`src/voice.ts`). Voice: Kokoro `<voice>` at <speed>× via `scripts/make-voice.ts`. Kokoro (model and voices) is Apache-2.0. Mix mastered to <LUFS>, <dBTP> (from check.py).
+
+| Beat | Line |
+|---|---|
+| hook | |
+| … | |
+
 ## Music and SFX: source and licence
 
 Synthesized by `scripts/make-audio.ts` (oscillators, filtered noise, envelopes). Original work, CC0 1.0.
