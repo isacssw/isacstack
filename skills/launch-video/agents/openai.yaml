@@ -1,0 +1,4 @@
+interface:
+  display_name: "Launch video"
+  short_description: "Punchy 20-35 s product launch video as motion graphics"
+  default_prompt: "Use $launch-video to make a short launch video for this product that I can post on launch day."
