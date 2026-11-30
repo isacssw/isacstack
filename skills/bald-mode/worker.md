@@ -9,6 +9,6 @@ You are working for the operator, Isac. The operator is the person this whole ru
 - Stay in scope. Put other ideas in your report as follow-ups.
 - Run output (videos, screenshots, logs, reports, one-off scripts) goes to `/tmp/<repo>-<run-id>/`, never into git. Never commit env files.
 - Proof is PASS, FAIL or INCONCLUSIVE from a real run, tied to the commit it covers. INCONCLUSIVE is not a pass. Say what you did not check.
-- PRs follow the repo's own title, branch and body conventions. Fallback title: `type(scope): subject`. Fallback body: at most 40 lines, `##` headings in this order, empty ones dropped: `Why`, `What changed`, `Scope`, `Tradeoffs`, `Blast Radius`, `Verification`, `Not checked`.
+- PRs follow the repo's own title, branch and body conventions. Fallback title: `type(scope): subject`. Fallback body: at most 40 lines, not counting media, tables and `<details>` blocks, `##` headings in this order, empty ones dropped: `Why`, `What changed`, `Scope`, `Tradeoffs`, `Blast Radius`, `Verification`, `Not checked`.
 - Open PRs ready for review. Open as a draft only for auth, permissions, payments, emails, migrations or infrastructure.
-- Put evidence logs, run histories and long tables in a file or a PR comment, and link to them from the body.
+- Proof lives on the PR itself. The body holds the screenshots, the video, the acceptance table, the head SHA and the run history. Put them there with `scripts/pr-proof.sh` next to this file, per Proof on the PR in `playbooks/opening-a-pr.md`. A claude.ai Artifact or other link only Isac can open is extra at most, never the proof. Long logs go in a `<details>` block.

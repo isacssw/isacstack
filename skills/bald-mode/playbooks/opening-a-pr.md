@@ -14,10 +14,29 @@ Fallback title: `type(scope): subject`, naming a real symbol when one carries th
 - `## Scope`
 - `## Tradeoffs`: only rejected alternatives a reviewer would otherwise ask about.
 - `## Blast Radius`: always present. Run **blast-radius** (`../../blast-radius/SKILL.md`) before opening the PR: what else the change could break beyond the diff, how risky each item is, and the one fact that makes it safe, proven by a run. Never dropped, even when the answer is "nothing outside the diff", with the reason.
-- `## Verification`: before and after proof from the same script and data, with PASS, FAIL or INCONCLUSIVE per acceptance row, and the head SHA it ran on. Attach videos, screenshots and logs from `/tmp/<repo>-<run-id>/`; never commit them.
+- `## Verification`: before and after proof from the same script and data, readable on GitHub without leaving the PR. See **Proof on the PR** below.
 - `## Not checked`: mocks, skipped cases and environment gaps.
 
 Name the principles that shaped the change in `## Why` or `## Tradeoffs`, not in chat replies. For long or unattended work, link the **show-me-your-work** decision log (`../../show-me-your-work/SKILL.md`) or paste its key rows.
+
+**Proof on the PR.** A reviewer sees the proof on GitHub without leaving the PR. A claude.ai Artifact, a Codex page or any link only Isac can open is extra at most, never the proof. `## Verification` holds:
+
+- `Proof head: <sha>` on one line: the head the proof ran on.
+- The acceptance table: header cells `Before` and `After`, one row per thing that must be true, PASS, FAIL or INCONCLUSIVE in every row.
+- Before and after screenshots and video, inline. A change with nothing to film (CLI output) gets a `No video:` line with the reason and screenshots of the output. A change with nothing to show at all (docs) gets a `No media:` line.
+- The run history: one row per run, with header cells `HEAD` and `Tree` (what it built: old code, the fix uncommitted, the committed head) and the verdict. Put a long one in a `<details>` block in the body, never only in a later comment.
+
+Media, tables and `<details>` blocks don't count toward the 40-line limit.
+
+To put the proof on the PR:
+
+1. Write the body to `/tmp/<repo>-<run-id>/pr-body.md`, next to the run output. Reference each file by its path from there: `![after](./after.png)`, `![after video](./after.mp4)`.
+2. Open the PR with a one-line body, `gh pr create --body "Proof follows."`, so the head exists.
+3. Run `../scripts/pr-proof.sh <pr> /tmp/<repo>-<run-id>/pr-body.md`. Add `--no-video "<reason>"` or `--no-media "<reason>"` when that fits. The script refuses a body that misses any item above or names another head. It then uploads the files with `gh pr edit --attach` to GitHub's user attachments, so nothing goes into git, and checks that GitHub renders every image and video player. Exit 0 is the only pass.
+4. The script needs gh 2.99 or newer. On an older gh, run `brew upgrade gh` and rerun step 3.
+5. If gh still cannot upload (exit 3), post the `pr-body.fallback.md` it writes and hand Isac the file paths it prints, to drag into the PR description. Say so in your report. Once the files are in, save the PR body to the run folder, drop the `Media: waiting on Isac` line, and run step 3 on that file.
+
+Attached files are as visible as the repo. On a public repo anyone can open them. Film only seeded or fixture data, never a real workspace, account or token.
 
 Stack follow-ups by base branch. Open PRs ready for review with `gh pr create` without `--draft`. Open as a draft only when the change touches a sensitive area (auth, permissions, payments, emails, migrations, infrastructure), and say in the body and to Isac what he needs to review. Link the PR to the thread with `link_pull_request`. Opening a PR does not start a babysit; `babysit.md` does.
 
