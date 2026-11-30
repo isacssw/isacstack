@@ -19,7 +19,7 @@ Fallback title: `type(scope): subject`, naming a real symbol when one carries th
 
 Name the principles that shaped the change in `## Why` or `## Tradeoffs`, not in chat replies. For long or unattended work, link the **show-me-your-work** decision log (`../../show-me-your-work/SKILL.md`) or paste its key rows.
 
-**Proof on the PR.** A reviewer sees the proof on GitHub without leaving the PR. A claude.ai Artifact, a Codex page or any link only Isac can open is extra at most, never the proof. `## Verification` holds:
+**Proof on the PR.** The evidence page is the PR's `## Verification` section, built in the PR body with the files attached through `gh --attach`. Never publish it as a claude.ai Artifact or any other page off GitHub, and never link one from the PR, even when your harness offers to publish finished work. `pr-proof.sh` refuses a body that links one. The same before and after screenshots side by side, the video and the tables go in the body. `## Verification` holds:
 
 - `Proof head: <sha>` on one line: the head the proof ran on.
 - The acceptance table: header cells `Before` and `After`, one row per thing that must be true, PASS, FAIL or INCONCLUSIVE in every row.
@@ -32,8 +32,8 @@ To put the proof on the PR:
 
 1. Write the body to `/tmp/<repo>-<run-id>/pr-body.md`, next to the run output. Reference each file by its path from there: `![after](./after.png)`, `![after video](./after.mp4)`.
 2. Open the PR with a one-line body, `gh pr create --body "Proof follows."`, so the head exists.
-3. Run `../scripts/pr-proof.sh <pr> /tmp/<repo>-<run-id>/pr-body.md`. Add `--no-video "<reason>"` or `--no-media "<reason>"` when that fits. The script refuses a body that misses any item above or names another head. It then uploads the files with `gh pr edit --attach` to GitHub's user attachments, so nothing goes into git, and checks that GitHub renders every image and video player. Exit 0 is the only pass.
-4. The script needs gh 2.99 or newer. On an older gh, run `brew upgrade gh` and rerun step 3.
+3. Run `../scripts/pr-proof.sh <pr> /tmp/<repo>-<run-id>/pr-body.md`. Add `--no-video "<reason>"` or `--no-media "<reason>"` when that fits. The script refuses a body that misses any item above or names another head. It then uploads the files with `gh pr edit --attach` to GitHub's user attachments, so nothing goes into git, and checks that GitHub renders every image and video player. Exit 0 is the only pass. The PR is not ready, and the report to Isac does not call it done, until the script exits 0 at the current head.
+4. The script needs gh 2.99 or newer for `--attach`. On an older gh, run `brew upgrade gh` and rerun step 3.
 5. If gh still cannot upload (exit 3), post the `pr-body.fallback.md` it writes and hand Isac the file paths it prints, to drag into the PR description. Say so in your report. Once the files are in, save the PR body to the run folder, drop the `Media: waiting on Isac` line, and run step 3 on that file.
 
 Attached files are as visible as the repo. On a public repo anyone can open them. Film only seeded or fixture data, never a real workspace, account or token.

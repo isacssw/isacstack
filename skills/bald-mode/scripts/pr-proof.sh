@@ -11,6 +11,8 @@
 #     a run-history table          header cells HEAD and Tree, one row per run
 #     a screenshot and a video     unless --no-video (needs a "No video:" line)
 #                                  or --no-media (needs a "No media:" line)
+#   It refuses a link to an evidence page off GitHub (a claude.ai Artifact,
+#   a ChatGPT or Codex page): that page's content belongs in the body.
 #   --check   run the body checks only; upload nothing.
 #   GH        the gh binary to use (default: gh). Needs gh 2.99 or newer.
 #
@@ -121,9 +123,8 @@ if [ "$(grep -c . <<<"$head_lines")" -ne 1 ] || ! grep -qE "^Proof head: \`?${he
 	bad "need one line 'Proof head: \`${head:0:7}\`', the PR's head; rerun the proof at this head"
 fi
 
-if grep -qE 'claude\.ai/(code/)?artifact|chatgpt\.com' <<<"$visible"; then
-	echo "note: provider links are extra at most; the media on the PR is the proof" >&2
-fi
+off_github=$(grep -oE 'https?://(claude\.ai|[a-z0-9.-]*\.claude\.ai|chatgpt\.com|[a-z0-9.-]*\.openai\.com)/[^ )>]*' <<<"$prose" | sort -u)
+[ -z "$off_github" ] || bad "evidence page off GitHub ($off_github); build its screenshots, video and tables in this body instead"
 
 [ "$fail" -eq 0 ] || exit 1
 echo "body checks: PASS ($images image(s), $videos video(s), head ${head:0:7})"
