@@ -15,7 +15,7 @@ The model is the 25–30 s dev-tool launch: motion graphics only, no voiceover, 
 - This is the loudest moment so far. The kick starts here, not before.
 
 **Steps (2.5–3 s each)**
-- Counter eyebrow (`01 / 03`), a headline of 6 words or fewer with one accent word, a subhead of 8 words or fewer.
+- A headline of 6 words or fewer with one accent word, and a subhead of 8 words or fewer. Nothing above the headline.
 - Each step has one thing that happens on its own: text types, a card lands, a wire lights up, a status turns green. No cursor. No static slide.
 - Every on-screen action has a sound: key taps under typing, a pop when a card lands, a click on a choice.
 
@@ -41,6 +41,7 @@ The model is the 25–30 s dev-tool launch: motion graphics only, no voiceover, 
 - **Motion.** Expo-out easing, springs with a little overshoot for slams, a slow push-in or pull-out on each beat. Crossfades of 6–8 frames, not long mushy dissolves.
 - **Colour means something.** One accent. Grey for secondary text. Text tokens at 4.5:1 or better on every surface.
 - **Truth.** Real feature names, real UI, real icons. Invented numbers are labelled illustrative in `script.md`. Show each feature as it behaves by default: if it needs config, or only works for some integrations, leave those cases out of the shot.
+- **No real people or machines.** Demo UI uses generic or clearly illustrative names: "Server" with "Linux machine" as its detail, demo people from the product's own fixtures. Never the user's machine names, hostnames, usernames or personal names, even when the product's docs use one as an example. List the demo names as illustrative in `script.md`.
 
 ## Anti-patterns
 
@@ -51,6 +52,8 @@ The model is the 25–30 s dev-tool launch: motion graphics only, no voiceover, 
 - Static frames longer than about 1.5 s before the end card.
 - Silence anywhere before the final fade.
 - A CTA that doesn't exist (an install command the product doesn't have).
+- Step counters such as `01 / 03`, or eyebrows above headlines.
+- The user's real machine names, hostnames, usernames or personal names on screen (a server called `t480` because the docs used it, a Slack card that @-mentions the user).
 
 ## Scorecard
 

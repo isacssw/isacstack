@@ -6,11 +6,11 @@
 **Promise.** <8 words or fewer>
 **CTA.** <the real install command or download, and the URL>
 
-| # | Beats | Time | Eyebrow | Headline | Subhead | On screen | Sound |
-|---|---|---|---|---|---|---|---|
-| 1 | 5 | 0.0–2.5 | — | | — | | hits on each line |
-| 2 | 4 | 2.5–4.5 | — | Logo | <promise> | | drop, hit, chime |
-| … | | | | | | | |
+| # | Beats | Time | Headline | Subhead | On screen | Sound |
+|---|---|---|---|---|---|---|
+| 1 | 5 | 0.0–2.5 | | — | | hits on each line |
+| 2 | 4 | 2.5–4.5 | Logo | <promise> | | drop, hit, chime |
+| … | | | | | | |
 
 ## Claims, checked against the sources
 
@@ -18,7 +18,8 @@
 |---|---|
 | | README › … |
 
-Illustrative (not real data): <numbers, names>
+Illustrative (not real data): <numbers>
+Demo names (generic, never the user's real machines, hosts, usernames or people): <names>
 
 ## Music and SFX: source and licence
 

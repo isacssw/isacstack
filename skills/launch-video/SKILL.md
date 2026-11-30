@@ -20,11 +20,11 @@ Read the product's README, docs, changelog and, if it runs, the app itself. Writ
 - **The answer.** The beat where the video resolves its own hook on screen.
 - **The CTA.** The real install path: command, download, URL. Never invent one.
 
-Every on-screen claim needs a line in the sources. Product names, numbers and features you can't point to don't go in. Demo numbers are fine if the script marks them illustrative.
+Every on-screen claim needs a line in the sources. Product names, numbers and features you can't point to don't go in. Demo numbers are fine if the script marks them illustrative. Demo names are generic ("Server", "Linux machine", the product's own fixture people), never the user's real machines, hostnames, usernames or names, even if the docs use them.
 
 ## 2. Write the beat sheet
 
-Write `script.md` from `template/script.md`: one row per beat with its length in musical beats, eyebrow, headline, subhead, picture, and sound, then the claims table. The usual arc is hook → reveal → three steps → scale → the answer to the hook → end card. Bend it when the story is better told another way.
+Write `script.md` from `template/script.md`: one row per beat with its length in musical beats, headline, subhead, picture, and sound, then the claims table. The usual arc is hook → reveal → three steps → scale → the answer to the hook → end card. Bend it when the story is better told another way.
 
 Show the beat sheet to the user and wait for a go, unless they asked you to go straight through. Copy is cheap to change now and slow to change after the animation exists.
 

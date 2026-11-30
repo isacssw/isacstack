@@ -55,17 +55,16 @@ export const Accent = ({ text }: { text: string }) => (
   </>
 );
 
-export const Headline = ({ eyebrow, title, sub, delay = 0, top }: { eyebrow?: string; title: string; sub?: string; delay?: number; top?: number }) => {
+export const Headline = ({ title, sub, delay = 0, top }: { title: string; sub?: string; delay?: number; top?: number }) => {
   const frame = useCurrentFrame();
   const shape = useShape();
   const size = shape === 'wide' ? 96 : shape === 'square' ? 76 : 84;
   return (
     <div style={{ position: 'absolute', top: top ?? (shape === 'tall' ? 220 : 90), left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, textAlign: 'center', padding: '0 72px' }}>
-      {eyebrow && <div style={{ ...appear(progressAt(frame, delay, 14), 8), fontFamily: MONO, fontSize: 24, letterSpacing: '0.18em', color: C.accent, textTransform: 'uppercase' }}>{eyebrow}</div>}
-      <div style={{ ...appear(progressAt(frame, delay + 3, 18), 26), fontFamily: SANS, fontWeight: 750, fontSize: size, letterSpacing: '-0.04em', lineHeight: 1.02, color: C.ink }}>
+      <div style={{ ...appear(progressAt(frame, delay, 18), 26), fontFamily: SANS, fontWeight: 750, fontSize: size, letterSpacing: '-0.04em', lineHeight: 1.02, color: C.ink }}>
         <Accent text={title} />
       </div>
-      {sub && <div style={{ ...appear(progressAt(frame, delay + 9, 18), 12), fontFamily: SANS, fontSize: shape === 'wide' ? 32 : 30, color: C.muted, letterSpacing: '-0.01em' }}>{sub}</div>}
+      {sub && <div style={{ ...appear(progressAt(frame, delay + 6, 18), 12), fontFamily: SANS, fontSize: shape === 'wide' ? 32 : 30, color: C.muted, letterSpacing: '-0.01em' }}>{sub}</div>}
     </div>
   );
 };
