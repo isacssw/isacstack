@@ -32,6 +32,7 @@ For each tool, check that it is installed and signed in, without changing anythi
 | Vercel | `vercel whoami` |
 | AWS | `aws sts get-caller-identity` |
 | Slack, Figma, GrowthBook | Whether the harness has their MCP tools or CLI |
+| Package managers | For each repo with an `overnight` line, the `packageManager` in its `package.json`, run as agents run it: `zsh -c 'pnpm --version'`. If that fails and `corepack pnpm --version` works, report it and suggest Isac runs `corepack enable` |
 
 Record which tools can write. Tools keep their normal access. Agents use them to read and investigate, and any write waits for Isac's go.
 
