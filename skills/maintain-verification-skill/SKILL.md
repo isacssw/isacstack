@@ -25,6 +25,7 @@ Answer from the run just finished, with its evidence in `/tmp/<repo>-<run-id>/` 
 2. **What was missing?** An entry point the task used that the map does not list, or a feature area with no file. Add it, with the four H2s.
 3. **What one-off proved useful?** A scratch journey or script in the run folder that the next task would write again. Promote it into `journeys/` or a CLI command, with its invocation in the skill body.
 4. **What did doctor miss?** If the run drove a stale build, a wrong port owner, unready data or a missing env file without doctor saying so, add the check.
+5. **Was the evidence real, and the run contained?** A blank or frozen video, or one of the wrong window, means the recorder needs fixing (for Electron: screenshot frames and `windowUrl`, see [`create-verification-skill`](../create-verification-skill/SKILL.md) §1). A drive that touched real profiles, prefs, the Keychain or the network means the skill needs `isolation` (scratch home and offline). Fix the harness, not just the note.
 
 Every change is proven before it lands: re-drive the journey or command you touched and keep its verdict with the evidence. These edits ship in the task's own PR. Nothing learned → no edit, and say so in one line.
 
