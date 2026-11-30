@@ -66,6 +66,7 @@ Then fill the rest:
 | `design source` | Work: `figma` (MCP for Claude, plugin for Codex). Personal: `description, examples, council` |
 | `taste guide` | A path, or `none` |
 | `overnight` | One line per repo: `off`, `learning` or `full`. Default `off` |
+| `verify` | One line per repo: where its verify skill lives. `committed` (in the repo, ships in PRs) for repos Isac owns; `local` (a private store linked into each worktree, never pushed) for shared repos. Ask per repo; create-verification-skill also asks when a line is missing |
 | `weekly summary` | A T3 thread, or `none` |
 
 ### 7. Show and confirm
@@ -100,6 +101,7 @@ design source: description, examples, council
 taste guide: none
 weekly summary: none
 overnight isacssw/serra: off
+verify isacssw/serra: committed
 ```
 
 ### 9. T3 projects

@@ -5,25 +5,36 @@
 // from what the repo interview found, delete what the app does not use, and run
 // every command once before handing the skill over.
 //
-// Needs `playwright` (and `electron` for Electron apps) in the repo's
-// devDependencies, plus ffmpeg on PATH for Electron video and the blank-video check.
+// Needs `playwright` (and `electron` for Electron apps): in the repo's devDependencies
+// in `committed` mode, in the local store's own package.json in `local` mode. ffmpeg
+// on PATH for Electron video and the blank-video check.
 //
 // Commands:
-//   launch                      start the app (and its services) for this run
+//   launch [--areas a,b]        start the app (and its services), seed base data and the
+//                               named areas (default: every area)
+//   seed --areas a,b            seed more areas into a running instance
 //   doctor [--pre]              is this instance worth driving? --pre runs before launch
 //   drive <journey.mjs> [--label before|after|<name>]
-//                               run one journey with video; prints PASS, FAIL or INCONCLUSIVE
+//                               run one journey (UI with video, or HTTP with a request log);
+//                               prints PASS, FAIL or INCONCLUSIVE
+//   areas [--changed [<base>]] [paths...]
+//                               list areas and what they own, or map paths (or the diff
+//                               against <base>, default origin/HEAD) to areas
 //   screenshot [path-or-url]    one PNG of the app into the run folder
 //   snapshot [path-or-url]      ARIA snapshot of the app into the run folder
 //   info                        run id, run folder, pids, ports
 //   cleanup                     stop what this run started; evidence stays
 //
 // Run output always goes to /tmp/<repo>-<run-id>/. Nothing here writes inside the repo.
+// Run it from the repo root. In `local` storage mode this file is reached through a
+// symlink; imports resolve from its real folder, so `playwright` comes from there.
 
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const SKILL_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 // ---------------------------------------------------------------------------
 // APP: fill this in from the repo. Every value must come from the interview.
@@ -40,6 +51,31 @@ const APP = {
 
   // Web only: where the user starts.
   baseUrl: 'http://127.0.0.1:5173',
+
+  // Where HTTP journeys send requests: the same front door the UI uses (gateway,
+  // auth, middleware), never an internal service port.
+  apiBaseUrl: 'http://127.0.0.1:5173',
+
+  // Log in as a role through the real login flow. Called once per role per run; the
+  // result is cached in the run folder. Return { storageState } (cookies) and/or
+  // { headers } (a bearer token). Roles and their test accounts come from the repo's
+  // seed or a git-ignored env file; never hardcode a secret here.
+  auth: null,
+  // auth: {
+  //   login: async ({ page, role, run }) => {
+  //     await page.goto('/login');
+  //     await page.getByLabel('Email').fill(process.env[`VERIFY_${role.toUpperCase()}_EMAIL`]);
+  //     await page.getByLabel('Password').fill(process.env[`VERIFY_${role.toUpperCase()}_PASSWORD`]);
+  //     await page.getByRole('button', { name: 'Sign in' }).click();
+  //     await page.waitForURL('**/dashboard');
+  //     return { storageState: await page.context().storageState() };
+  //   },
+  // },
+
+  // true when local dev points at a database other people use. Journeys then only
+  // touch records they created, tagged with `tag` (the run id), and never delete or
+  // bulk-edit anything else. Doctor prints it so every report shows it.
+  sharedData: false,
 
   electron: {
     // '_electron': Playwright launches Electron itself, a fresh app per drive. Preferred.
@@ -93,7 +129,9 @@ const APP = {
   // Is the data ready? Return { ok, detail }. Seed or migrate in `seed` below, check here.
   dataCheck: async (_run) => ({ ok: true, detail: 'no data check configured' }),
 
-  // Optional: seed or migrate before the first drive. Runs at the end of `launch`.
+  // Optional: base seed or migrate before the first drive (tenant, one user per role,
+  // what every area needs). Reuse the repo's own seed tooling. Runs at the end of
+  // `launch`, before each area's own seed. Running it twice must change nothing.
   seed: async (_run) => {},
 
   // Build freshness. Return the revision the running app was built from, or null
@@ -275,16 +313,104 @@ async function doctor({ pre = false } = {}) {
       if (!s.readyUrl) continue;
       add(`ready ${s.name}`, await waitFor(s.readyUrl, 3000), s.readyUrl);
     }
-    // 4. Data ready.
+    // 4. Data ready: the base data, then each seeded area on its own line.
     const d = await APP.dataCheck(run).catch((e) => ({ ok: false, detail: String(e) }));
     add('data', d.ok, d.detail);
+    add('shared data', true, APP.sharedData ? 'YES: touch only records tagged ' + tagFor(run) : 'no, per-run data');
   }
 
   for (const r of rows) console.log(`${r.ok ? 'ok  ' : 'FAIL'}  ${r.check}: ${r.detail}`);
   const ok = rows.every((r) => r.ok);
+  // An area that is not ready makes only its own journeys INCONCLUSIVE; it never blocks the run.
+  if (!pre) {
+    for (const a of await loadAreas(run.state.areas)) {
+      const r = await areaReady(run, a);
+      console.log(`${r.ok ? 'ok  ' : 'WARN'}  area ${a.name}: ${r.detail}${r.ok ? '' : ' (its journeys will be INCONCLUSIVE)'}`);
+    }
+  }
   console.log(ok ? 'doctor: ok' : 'doctor: NOT OK, fix before driving');
   console.log(`run: ${run.dir}`);
   return ok;
+}
+
+// ---------------------------------------------------------------------------
+// areas: areas/<area>/area.mjs says what the area owns, how to seed it, and how to
+// tell it is ready. Journeys live in areas/<area>/journeys/, feature files in
+// areas/<area>/features/. An app with no areas/ folder works as before.
+// ---------------------------------------------------------------------------
+const tagFor = (run) => `vr-${run.id}`;
+
+async function loadAreas(names) {
+  const root = path.join(SKILL_DIR, 'areas');
+  if (!fs.existsSync(root)) return [];
+  const all = fs.readdirSync(root, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && fs.existsSync(path.join(root, e.name, 'area.mjs')))
+    .map((e) => e.name).sort();
+  const pick = names?.length ? names : all;
+  const unknown = pick.filter((n) => !all.includes(n));
+  if (unknown.length) throw new Error(`unknown area: ${unknown.join(', ')} (have: ${all.join(', ') || 'none'})`);
+  return Promise.all(pick.map(async (name) => ({ name, ...(await import(pathToFileURL(path.join(root, name, 'area.mjs')).href)) })));
+}
+
+async function areaReady(run, area) {
+  if (!area.ready) return { ok: true, detail: 'no ready check' };
+  const auth = makeAuth(run);
+  try { return await area.ready({ run, tag: tagFor(run), as: auth.as }); }
+  catch (e) { return { ok: false, detail: String(e.message ?? e).split('\n')[0] }; }
+  finally { await auth.close(); }
+}
+
+async function seedAreas(run, names) {
+  const areas = await loadAreas(names);
+  const auth = makeAuth(run);
+  try {
+    for (const a of areas) {
+      if (a.seed) await a.seed({ run, tag: tagFor(run), as: auth.as });
+      console.log(`seeded area ${a.name}`);
+    }
+  } finally { await auth.close(); }
+  run.state.areas = [...new Set([...(run.state.areas ?? []), ...areas.map((a) => a.name)])];
+  run.save();
+}
+
+function globToRegExp(glob) {
+  let re = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === '*' && glob[i + 1] === '*') { i++; if (glob[i + 1] === '/') { i++; re += '(?:.*/)?'; } else re += '.*'; }
+    else if (c === '*') re += '[^/]*';
+    else if (c === '?') re += '[^/]';
+    else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp(`^${re}$`);
+}
+
+// Map paths to areas. Paths no area owns are reported, never silently dropped.
+async function areasCmd(args) {
+  const areas = await loadAreas();
+  let paths = args.filter((a) => !a.startsWith('--'));
+  if (args.includes('--changed')) {
+    const base = paths.shift() ?? 'origin/HEAD';
+    const mergeBase = git(['merge-base', base, 'HEAD']);
+    if (!mergeBase) throw new Error(`cannot resolve ${base}; pass a base, for example: areas --changed origin/main`);
+    paths = (git(['diff', '--name-only', mergeBase]) ?? '').split('\n').filter(Boolean);
+  }
+  if (!paths.length) {
+    for (const a of areas) {
+      const o = a.owns ?? {};
+      console.log(`${a.name}\n  paths:  ${(o.paths ?? []).join(', ')}\n  routes: ${(o.routes ?? []).join(', ')}\n  api:    ${(o.api ?? []).join(', ')}`);
+    }
+    if (!areas.length) console.log('no areas: the whole app is one area');
+    return;
+  }
+  const hits = new Map(); const unowned = [];
+  for (const p of paths) {
+    const owners = areas.filter((a) => (a.owns?.paths ?? []).some((g) => globToRegExp(g).test(p)));
+    if (!owners.length) unowned.push(p);
+    for (const a of owners) hits.set(a.name, [...(hits.get(a.name) ?? []), p]);
+  }
+  for (const [name, ps] of hits) console.log(`${name}: ${ps.length} path(s)\n  ${ps.join('\n  ')}`);
+  if (unowned.length) console.log(`no area: ${unowned.length} path(s)\n  ${unowned.join('\n  ')}`);
 }
 
 function newestSource() {
@@ -304,7 +430,7 @@ function newestSource() {
 // ---------------------------------------------------------------------------
 // launch / cleanup
 // ---------------------------------------------------------------------------
-async function launch() {
+async function launch(areaNames) {
   const run = runInfo({ create: !process.env.RUN_ID });
   if (!(await doctor({ pre: true }))) process.exit(1);
   // Services keep this home for the run. An _electron drive makes its own fresh one.
@@ -325,6 +451,7 @@ async function launch() {
     }
   }
   await APP.seed(run);
+  await seedAreas(run, areaNames);
   console.log(`launched. export RUN_ID=${run.id}`);
   console.log(`run: ${run.dir}`);
 }
@@ -341,21 +468,100 @@ function cleanup() {
   run.save();
   // The scratch home goes with the instance; evidence stays.
   for (const dir of Object.values(homeDirs(run))) fs.rmSync(dir, { recursive: true, force: true });
+  // Cached logins are scratch, not evidence: they hold live session cookies or tokens.
+  fs.rmSync(path.join(run.dir, 'auth'), { recursive: true, force: true });
   const left = fs.readdirSync(run.dir).filter((f) => f !== 'state.json');
   console.log(`evidence kept in ${run.dir} (${left.length} entries)`);
+}
+
+// ---------------------------------------------------------------------------
+// auth: as(role) gives a logged-in page and a logged-in HTTP client for one user.
+// The login runs once per role per run, through APP.auth.login, and is cached in
+// the run folder (scratch, never evidence: it holds session cookies or tokens).
+// ---------------------------------------------------------------------------
+function makeAuth(run, { outDir = null, video = false } = {}) {
+  const opened = [];
+  const cache = new Map();
+  const pages = new Map(); // role -> the journey's main page, so as(role) reuses it
+  let browser = null;
+  const getBrowser = async () => {
+    if (!browser) browser = await (await import('playwright')).chromium.launch({ headless: !process.env.HEADED });
+    return browser;
+  };
+  const credentials = async (role) => {
+    const file = path.join(run.dir, 'auth', `${role}.json`);
+    if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!APP.auth?.login) throw new Error(`as('${role}'): APP.auth.login is not configured`);
+    const context = await (await getBrowser()).newContext({ baseURL: APP.baseUrl });
+    try {
+      const creds = await APP.auth.login({ page: await context.newPage(), role, run });
+      fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+      fs.writeFileSync(file, JSON.stringify(creds ?? {}), { mode: 0o600 });
+      return creds ?? {};
+    } finally { await context.close(); }
+  };
+  const as = async (role) => {
+    if (cache.has(role)) return cache.get(role);
+    const creds = await credentials(role);
+    const pw = await import('playwright');
+    const raw = await pw.request.newContext({ baseURL: APP.apiBaseUrl, storageState: creds.storageState, extraHTTPHeaders: creds.headers });
+    opened.push(() => raw.dispose());
+    const api = outDir ? loggedApi(raw, path.join(outDir, 'http.ndjson'), role) : raw;
+    let page = pages.get(role) ?? null;
+    if (!page && APP.kind === 'web' && outDir && video) {
+      const dir = path.join(outDir, `video-${role}`);
+      const context = await (await getBrowser()).newContext({
+        baseURL: APP.baseUrl, viewport: APP.viewport, storageState: creds.storageState, extraHTTPHeaders: creds.headers,
+        recordVideo: { dir, size: APP.viewport },
+      });
+      opened.push(() => context.close());
+      page = await context.newPage();
+      await page.goto(APP.baseUrl);
+    }
+    const handle = { role, api, page };
+    cache.set(role, handle);
+    return handle;
+  };
+  const close = async () => {
+    for (const fn of opened.reverse()) await fn().catch(() => {});
+    if (browser) await browser.close().catch(() => {});
+  };
+  return { as, credentials, adopt: (role, page) => pages.set(role, page), close };
+}
+
+// Every request an HTTP journey makes goes to http.ndjson: method, URL, status,
+// timing and bodies (cut at 4 KB). Headers are left out, so tokens and cookies
+// never reach the evidence.
+function loggedApi(api, file, role) {
+  const cut = (v) => { if (v == null) return null; const t = typeof v === 'string' ? v : JSON.stringify(v); return t.length > 4096 ? `${t.slice(0, 4096)}...` : t; };
+  const wrap = (method) => async (url, opts = {}) => {
+    const started = Date.now();
+    const res = await api[method](url, opts);
+    let body = null;
+    try { body = cut(await res.text()); } catch {}
+    fs.appendFileSync(file, JSON.stringify({
+      at: new Date(started).toISOString(), role, method: method === 'fetch' ? (opts.method ?? 'GET') : method.toUpperCase(),
+      url: res.url(), status: res.status(), ms: Date.now() - started,
+      request: cut(opts.data ?? opts.form ?? null), response: body,
+    }) + '\n');
+    return res;
+  };
+  const methods = ['get', 'post', 'put', 'patch', 'delete', 'head', 'fetch'];
+  return new Proxy(api, { get: (t, k) => (methods.includes(k) ? wrap(k) : t[k]) });
 }
 
 // ---------------------------------------------------------------------------
 // sessions: one page to drive, with video
 // ---------------------------------------------------------------------------
 // A session is { page, close, video }. video() runs after close and returns the
-// evidence file, or null when nothing was recorded.
-async function openSession(run, { videoDir } = {}) {
+// evidence file, or null when nothing was recorded. `creds` (web) opens it logged in.
+async function openSession(run, { videoDir, creds } = {}) {
   const pw = await import('playwright');
   if (APP.kind === 'web') {
     const browser = await pw.chromium.launch({ headless: process.env.HEADED ? false : true });
     const context = await browser.newContext({
-      viewport: APP.viewport,
+      baseURL: APP.baseUrl, viewport: APP.viewport,
+      storageState: creds?.storageState, extraHTTPHeaders: creds?.headers,
       ...(videoDir ? { recordVideo: { dir: path.join(videoDir, 'native'), size: APP.viewport } } : {}),
     });
     const page = await context.newPage();
@@ -531,7 +737,8 @@ async function drive(journeyPath, label) {
   if (!journeyPath) throw new Error('usage: drive <journey.mjs> [--label before|after]');
   const run = runInfo();
   const name = path.basename(journeyPath, path.extname(journeyPath));
-  const outDir = path.join(run.dir, label ? `${name}-${label}` : name);
+  const areaName = path.resolve(journeyPath).match(/[\\/]areas[\\/]([^\\/]+)[\\/]journeys[\\/]/)?.[1] ?? null;
+  const outDir = path.join(run.dir, [areaName, label ? `${name}-${label}` : name].filter(Boolean).join('--'));
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
 
@@ -539,11 +746,24 @@ async function drive(journeyPath, label) {
   const record = (status, msg, detail) => { results.push({ status, msg, detail }); console.log(`${status.padEnd(12)} ${msg}${detail ? ` (${detail})` : ''}`); };
   let step = 0;
 
+  let mod = null; let loadError = null;
+  try { mod = await import(pathToFileURL(path.resolve(journeyPath)).href); } catch (e) { loadError = e; }
+  // 'ui' (default): a page with video. 'http': requests only, logged to http.ndjson.
+  const kind = mod?.kind ?? 'ui';
+  const auth = makeAuth(run, { outDir, video: kind === 'ui' });
+  // `export const role = '<role>'` opens the journey's main page logged in as that role
+  // (web). as('<other role>') adds a page per extra user, each with its own video.
+  const creds = kind === 'ui' && mod?.role ? await auth.credentials(mod.role).catch((e) => { loadError ??= e; return null; }) : null;
+
   let error = null;
   let session = null;
-  try { session = await openSession(run, { videoDir: outDir }); }
-  catch (e) { error = e; record('INCONCLUSIVE', 'app did not start', String(e.message ?? e).split('\n')[0]); }
+  if (kind === 'http') session = { page: null, close: async () => {}, video: async () => null };
+  else {
+    try { session = await openSession(run, { videoDir: outDir, creds }); }
+    catch (e) { error = e; record('INCONCLUSIVE', 'app did not start', String(e.message ?? e).split('\n')[0]); }
+  }
   const page = session?.page;
+  if (creds && page) auth.adopt(mod.role, page);
 
   let network = null;
   if (session && APP.isolation.offline) {
@@ -568,40 +788,64 @@ async function drive(journeyPath, label) {
     inconclusive: (msg, detail) => record('INCONCLUSIVE', msg, detail),
   };
   const shot = async (label2) => {
+    if (!page) return null;
     step += 1;
     const file = path.join(outDir, `${String(step).padStart(2, '0')}-${label2}.png`);
     await page.screenshot({ path: file });
     return file;
   };
   const snapshot = async (label2) => {
+    if (!page) return null;
     step += 1;
     const file = path.join(outDir, `${String(step).padStart(2, '0')}-${label2}.aria.yml`);
     fs.writeFileSync(file, await page.locator('body').ariaSnapshot());
     return file;
   };
 
+  // Poll an observable end state (a queue drained, a webhook landed). Running out
+  // of time is INCONCLUSIVE unless the last value is plainly wrong: assert on it after.
+  const eventually = async (probe, { timeout = 30000, every = 500 } = {}) => {
+    const end = Date.now() + timeout; let last;
+    while (Date.now() < end) { last = await probe(); if (last) return last; await new Promise((r) => setTimeout(r, every)); }
+    return last;
+  };
+
   if (session && network !== 'reached') {
     try {
-      const mod = await import(pathToFileURL(path.resolve(journeyPath)).href);
-      await mod.default({ page, assert, shot, snapshot, run, outDir, electronApp: session.electronApp, log: (m) => console.log(`  ${m}`) });
+      if (loadError) throw loadError;
+      const area = areaName ? (await loadAreas([areaName]))[0] : null;
+      const ready = area ? await areaReady(run, area) : { ok: true };
+      if (!ready.ok) record('INCONCLUSIVE', `area ${areaName} not ready`, ready.detail);
+      else await mod.default({ page, as: auth.as, assert, shot, snapshot, eventually, run, tag: tagFor(run), outDir, electronApp: session.electronApp, log: (m) => console.log(`  ${m}`) });
     } catch (e) {
       error = e;
       record('INCONCLUSIVE', 'journey stopped early', String(e.message ?? e).split('\n')[0]);
       await shot('error').catch(() => {});
     } finally {
       // Hold the end state so the video shows it, not just the trigger.
-      await page.waitForTimeout(1000).catch(() => {});
+      if (page) await page.waitForTimeout(1000).catch(() => {});
     }
   }
+  await auth.close();
   await session?.close().catch(() => {});
 
-  // A drive without watchable video is not proof: a missing or one-color video turns
-  // a PASS into INCONCLUSIVE. Unchecked (no ffmpeg) is reported, not judged.
-  const videoFile = session ? await session.video().catch(() => null) : null;
+  // Extra users from as('<role>') record into video-<role>/; give each file a stable name.
+  for (const d of fs.readdirSync(outDir).filter((f) => f.startsWith('video-'))) {
+    const dir = path.join(outDir, d);
+    if (!fs.statSync(dir).isDirectory()) continue;
+    for (const f of fs.readdirSync(dir)) {
+      if (f.endsWith('.webm') && f !== 'video.webm') fs.renameSync(path.join(dir, f), path.join(dir, 'video.webm'));
+    }
+  }
+
+  // A UI drive without watchable video is not proof: a missing or one-color video turns
+  // a PASS into INCONCLUSIVE. Unchecked (no ffmpeg) is reported, not judged. An HTTP
+  // drive's evidence is http.ndjson instead.
+  const videoFile = kind === 'ui' && session ? await session.video().catch(() => null) : null;
   const check = videoFile ? videoBlank(videoFile) : null;
   const video = { file: videoFile ? path.basename(videoFile) : null, ...(check ?? { blank: null }) };
-  console.log(`video: ${video.file ?? 'none'}${check ? (check.blank ? ` BLANK (luma spread ${check.spread})` : ` ok (luma spread ${check.spread})`) : videoFile ? ' (not checked: no ffmpeg)' : ''}`);
-  if (session && !results.some((r) => r.status !== 'PASS') && results.length && (!videoFile || check?.blank)) {
+  if (kind === 'ui') console.log(`video: ${video.file ?? 'none'}${check ? (check.blank ? ` BLANK (luma spread ${check.spread})` : ` ok (luma spread ${check.spread})`) : videoFile ? ' (not checked: no ffmpeg)' : ''}`);
+  if (kind === 'ui' && session && !results.some((r) => r.status !== 'PASS') && results.length && (!videoFile || check?.blank)) {
     record('INCONCLUSIVE', 'video shows the drive', videoFile ? 'video is one flat color' : 'no video was recorded');
   }
 
@@ -609,7 +853,7 @@ async function drive(journeyPath, label) {
     : (results.length === 0 || results.some((r) => r.status === 'INCONCLUSIVE')) ? 'INCONCLUSIVE'
     : 'PASS';
   const report = {
-    journey: path.relative(REPO, path.resolve(journeyPath)), label: label ?? null, verdict,
+    journey: path.relative(REPO, path.resolve(journeyPath)), area: areaName, kind, label: label ?? null, verdict,
     commit: git(['rev-parse', 'HEAD']), dirty: !!git(['status', '--porcelain', '--untracked-files=no']),
     at: new Date().toISOString(), results, video, network, error: error ? String(error.stack ?? error) : null,
     files: fs.readdirSync(outDir),
@@ -650,7 +894,8 @@ function info() {
 // ---------------------------------------------------------------------------
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (n) => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
-const positional = rest.filter((a, i) => !a.startsWith('--') && rest[i - 1] !== '--label');
+const positional = rest.filter((a, i) => !a.startsWith('--') && !['--label', '--areas'].includes(rest[i - 1]));
+const areaList = () => flag('--areas')?.split(',').map((a) => a.trim()).filter(Boolean);
 
 // isolation.offline: commands that start the app re-run themselves inside the sandbox.
 // Everything they spawn inherits it, including detached services. doctor --pre and
@@ -667,14 +912,16 @@ if (APP.isolation.offline && OFFLINE_COMMANDS.has(cmd) && process.env.VERIFY_OFF
 
 try {
   switch (cmd) {
-    case 'launch': await launch(); break;
+    case 'launch': await launch(areaList()); break;
+    case 'seed': await seedAreas(runInfo(), areaList()); break;
+    case 'areas': await areasCmd(rest); break;
     case 'doctor': process.exitCode = (await doctor({ pre: rest.includes('--pre') })) ? 0 : 1; break;
     case 'drive': { const v = await drive(positional[0], flag('--label')); process.exitCode = v === 'PASS' ? 0 : v === 'FAIL' ? 1 : 2; break; }
     case 'screenshot': case 'snapshot': await oneShot(cmd, positional[0]); break;
     case 'info': info(); break;
     case 'cleanup': cleanup(); break;
     default:
-      console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 20).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+      console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 27).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
       process.exitCode = cmd && cmd !== '--help' ? 1 : 0;
   }
 } catch (e) {
