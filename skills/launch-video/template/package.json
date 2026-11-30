@@ -7,7 +7,9 @@
     "audio": "node scripts/make-audio.ts",
     "studio": "remotion studio src/index.ts",
     "render": "node scripts/render.ts",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "voice": "node scripts/make-voice.ts",
+    "render:voice": "node scripts/render-voice.ts"
   },
   "packageManager": "pnpm@10.28.2",
   "dependencies": {

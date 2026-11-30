@@ -1,9 +1,10 @@
 import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame } from 'remotion';
 import { Backdrop, Beat, C, Camera, SANS } from './kit.tsx';
 import { SCENES, type Cue } from './scenes.tsx';
-import { SLOTS, TOTAL_FRAMES } from './timing.ts';
+import { SLOTS, TOTAL_FRAMES, sec } from './timing.ts';
+import { LINES } from './voice.ts';
 
-export type LaunchProps = { music: boolean; sfx: boolean };
+export type LaunchProps = { music: boolean; sfx: boolean; voice?: boolean };
 
 const XF = 6;
 
@@ -13,9 +14,9 @@ const allCues = (): Cue[] =>
     ...SCENES[slot.id].cues.map((c) => ({ ...c, at: slot.from + c.at })),
   ]).filter((c) => c.at >= 0 && c.at < TOTAL_FRAMES);
 
-const Music = () => {
+const Music = ({ level }: { level: number }) => {
   const frame = useCurrentFrame();
-  const volume = interpolate(frame, [TOTAL_FRAMES - 40, TOTAL_FRAMES - 4], [0.8, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const volume = interpolate(frame, [TOTAL_FRAMES - 40, TOTAL_FRAMES - 4], [level, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   return <Audio src={staticFile('audio/music.wav')} volume={volume} />;
 };
 
@@ -25,7 +26,7 @@ const Glow = () => {
   return <Backdrop glow={SCENES[slot.id].glow ?? C.accent} strength={SCENES[slot.id].glow ? 0.1 : 0.13} />;
 };
 
-export const Launch = ({ music, sfx }: LaunchProps) => (
+export const Launch = ({ music, sfx, voice = false }: LaunchProps) => (
   <AbsoluteFill style={{ background: C.canvas, fontFamily: SANS }}>
     <Glow />
     {SLOTS.map((slot, i) => {
@@ -44,10 +45,16 @@ export const Launch = ({ music, sfx }: LaunchProps) => (
         </Sequence>
       );
     })}
-    {music && <Music />}
+    {/* Under the voice, the bed drops from 0.8 to 0.5 and the effects to 60%. */}
+    {music && <Music level={voice ? 0.5 : 0.8} />}
+    {voice && SLOTS.map((slot) => (
+      <Sequence key={`vo-${slot.id}`} from={slot.from + sec(LINES[slot.id].at)} durationInFrames={slot.len + 30} layout="none">
+        <Audio src={staticFile(`audio/vo/${slot.id}.wav`)} />
+      </Sequence>
+    ))}
     {sfx && allCues().map((cue, i) => (
       <Sequence key={`${cue.sound}-${cue.at}-${i}`} from={cue.at} durationInFrames={45} layout="none">
-        <Audio src={staticFile(`audio/${cue.sound}.wav`)} volume={cue.volume ?? 0.6} />
+        <Audio src={staticFile(`audio/${cue.sound}.wav`)} volume={(cue.volume ?? 0.6) * (voice ? 0.6 : 1)} />
       </Sequence>
     ))}
   </AbsoluteFill>

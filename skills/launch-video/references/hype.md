@@ -32,6 +32,14 @@ The model is the 25–30 s dev-tool launch: motion graphics only, no voiceover, 
 **End card (3–3.5 s)**
 - Logo, the promise again, one CTA (the real install command or download), the URL, a small footer (licence, platform). Drums stop and a final hit and chime land. Hold long enough to read the URL.
 
+## Voiceover (optional cuts)
+
+- One short spoken line per beat: about 2–3 s, under 10 words. It starts just after the cut and ends inside the beat.
+- Say the beat's idea in spoken words. Don't read the headline out word for word.
+- Write numbers and symbols as words: "forty", "and", not "40", "&".
+- The logo beat can be just "Meet <Product>." The end line says the promise.
+- The video still works muted. Nothing is said only in the voice.
+
 ## Craft
 
 - **Fill the frame.** The hero visual spans at least half the width in 16:9. Headlines 84–100 px, body text at least 24 px. Tiny cards in a sea of black read as unfinished.
