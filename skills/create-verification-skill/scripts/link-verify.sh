@@ -2,7 +2,9 @@
 # Link a repo's local verify skills into the current checkout (local storage mode).
 #
 #   link-verify.sh               link every verify-* skill in this repo's store
-#   link-verify.sh --init <app>  create the store and an empty verify-<app>, then link
+#   link-verify.sh --init <app>  create the store and an empty verify-<app>, record
+#                                `verify <owner>/<repo>: local` in ~/.isacstack/setup.md
+#                                (override with ISACSTACK_SETUP), then link
 #   link-verify.sh --where       print the store path and exit
 #
 # Run from anywhere inside the checkout. Safe to run again: it only adds what is missing.
@@ -31,6 +33,15 @@ case "${1:-}" in
     [[ -f $store/package.json ]] || printf '{\n  "private": true,\n  "type": "module"\n}\n' > "$store/package.json"
     [[ -f $store/.gitignore ]] || printf 'node_modules/\n' > "$store/.gitignore"
     echo "store: $store (install playwright there: npm --prefix \"$store\" install -D playwright)"
+    setup="${ISACSTACK_SETUP:-$HOME/.isacstack/setup.md}"
+    if [[ ! -f $setup ]]; then
+      echo "warning: no $setup; add \"verify $id: local\" once setup-bald-mode has written it" >&2
+    elif grep -q "^verify $id:" "$setup"; then
+      echo "setup: $(grep "^verify $id:" "$setup")"
+    else
+      echo "verify $id: local" >> "$setup"
+      echo "setup: added \"verify $id: local\" to $setup"
+    fi
     ;;
   "") ;;
   *) echo "unknown argument: $1" >&2; exit 1 ;;
