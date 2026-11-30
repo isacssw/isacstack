@@ -6,7 +6,7 @@
 // every command once before handing the skill over.
 //
 // Needs `playwright` (and `electron` for Electron apps) in the repo's
-// devDependencies, plus ffmpeg on PATH only for CDP video.
+// devDependencies, plus ffmpeg on PATH for Electron video and the blank-video check.
 //
 // Commands:
 //   launch                      start the app (and its services) for this run
@@ -20,10 +20,10 @@
 //
 // Run output always goes to /tmp/<repo>-<run-id>/. Nothing here writes inside the repo.
 
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // ---------------------------------------------------------------------------
 // APP: fill this in from the repo. Every value must come from the interview.
@@ -42,12 +42,21 @@ const APP = {
   baseUrl: 'http://127.0.0.1:5173',
 
   electron: {
-    // '_electron': Playwright launches Electron itself (native video). Preferred.
+    // '_electron': Playwright launches Electron itself, a fresh app per drive. Preferred.
     // 'cdp': attach to an Electron started by `launch` with a debug port
     //        (use when the app only starts through its own script). Video via CDP screencast.
     mode: '_electron',
     main: '.', // entry passed to Electron: a folder with package.json "main", or a main.js
     args: [],
+    // The window to drive: a substring of its URL, for example 'renderer/index.html'.
+    // null takes the first window. Set it when the app opens a splash, placeholder or
+    // hidden helper window first: that one closes, and the drive dies with it.
+    windowUrl: null,
+    // '_electron' video. 'frames' (default): a screenshot every 250 ms, encoded with
+    // ffmpeg. 'native': Playwright's recordVideo as well, kept only when it is not
+    // blank. Native recording blanked or stalled real Electron apps, so frames it is
+    // unless native was proven on this app.
+    video: 'frames',
     cdpPort: 9333,
     // 'cdp' mode only: how `launch` starts Electron with the debug port.
     // { cmd: 'npx', args: ['electron', '.', '--remote-debugging-port=9333'] }
@@ -59,7 +68,24 @@ const APP = {
     // '.env.local',
   ],
 
+  // Keep drives off the network and off Isac's own data. Both default off; turn on
+  // whatever the app could otherwise reach: real profiles, prefs, Keychain, live APIs.
+  isolation: {
+    // macOS: launch, drive, screenshot and snapshot re-run themselves inside
+    // sandbox-exec with OFFLINE_PROFILE below (loopback and Unix sockets only), so the
+    // app and everything it starts are refused the network. Each drive probes it.
+    offline: false,
+    // A scratch HOME (and, for Electron, --user-data-dir) in the run folder, made fresh
+    // for every drive, and a minimal env instead of yours, so no token in your shell
+    // reaches the app. With HOME moved, macOS finds no login keychain.
+    scratchHome: false,
+    // Fill the scratch home before each launch: fake profiles, prefs, a config file.
+    // Use the repo's own create functions where it has them, with placeholder values.
+    seedHome: async (_run, _home) => {},
+  },
+
   // Extra env for the app and services. Use a per-run data dir so runs never share state.
+  // With scratchHome, point every app-specific home or config variable into run.dir too.
   env: (run) => ({
     // APP_DATA_DIR: path.join(run.dir, 'data'),
   }),
@@ -82,6 +108,16 @@ const APP = {
   viewport: { width: 1280, height: 800 },
 };
 // ---------------------------------------------------------------------------
+
+// sandbox-exec profile for isolation.offline: loopback and Unix sockets only.
+// Blocking in-process (NODE_OPTIONS=--require a fetch/net stub) does not work for
+// Electron: under Playwright, NODE_OPTIONS never reaches Electron's main process.
+const OFFLINE_PROFILE = `(version 1)
+(allow default)
+(deny network-outbound)
+(allow network-outbound (remote ip "localhost:*"))
+(allow network-outbound (remote unix-socket))`;
+const OFFLINE_COMMANDS = new Set(['launch', 'drive', 'screenshot', 'snapshot']);
 
 const REPO = gitIn(process.cwd(), ['rev-parse', '--show-toplevel']) || process.cwd();
 const REPO_NAME = path.basename(REPO);
@@ -126,11 +162,55 @@ async function waitFor(url, ms = 120000) {
   return false;
 }
 
+function homeDirs(run) {
+  return { home: path.join(run.dir, 'home'), userData: path.join(run.dir, 'user-data') };
+}
+
+// The env the app and its services get. With scratchHome: a minimal env with HOME
+// and the XDG dirs in the run folder, so nothing from your shell (tokens, real config
+// paths) reaches the app. Add what the app needs in APP.env.
+function appEnv(run) {
+  if (!APP.isolation.scratchHome) return { ...process.env, ...APP.env(run) };
+  const { home } = homeDirs(run);
+  return {
+    HOME: home, USER: process.env.USER ?? 'verify', LANG: process.env.LANG ?? 'en_US.UTF-8',
+    TMPDIR: process.env.TMPDIR ?? '/tmp', PATH: process.env.PATH,
+    XDG_CONFIG_HOME: path.join(home, '.config'), XDG_DATA_HOME: path.join(home, '.local/share'),
+    XDG_CACHE_HOME: path.join(home, '.cache'),
+    ...APP.env(run),
+  };
+}
+
+// Electron flags isolation needs. Chromium's own sandbox cannot start inside
+// sandbox-exec, so an offline Electron runs with --no-sandbox.
+function electronIsolationArgs(run) {
+  return [
+    ...(APP.isolation.scratchHome ? [`--user-data-dir=${homeDirs(run).userData}`] : []),
+    ...(APP.isolation.offline ? ['--no-sandbox'] : []),
+  ];
+}
+
+// A fresh scratch home before every launch, so before and after start from the same world.
+async function freshHome(run) {
+  if (!APP.isolation.scratchHome) return;
+  const { home, userData } = homeDirs(run);
+  for (const dir of [home, userData]) { fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); }
+  await APP.isolation.seedHome(run, home);
+}
+
+// Inside the offline sandbox: does the network answer? Self-contained, so it can run in
+// Electron's main process via electronApp.evaluate. A probe that gets through makes
+// the drive INCONCLUSIVE.
+const NETWORK_PROBE = async () => {
+  try { await fetch('https://example.com', { signal: AbortSignal.timeout(5000) }); return 'reached'; }
+  catch (e) { return `refused (${e.cause?.code ?? e.message})`; }
+};
+
 function startDetached(run, name, cmd, args) {
   const log = fs.openSync(path.join(run.dir, `${name}.log`), 'a');
   const child = spawn(cmd, args, {
     cwd: REPO, detached: true, stdio: ['ignore', log, log],
-    env: { ...process.env, ...APP.env(run) },
+    env: appEnv(run),
   });
   child.unref();
   run.state.pids.push({ name, pid: child.pid });
@@ -154,6 +234,13 @@ async function doctor({ pre = false } = {}) {
     try { execFileSync('git', ['check-ignore', '-q', f], { cwd: REPO }); ignored = true; } catch {}
     const tracked = !!git(['ls-files', f]);
     add(`env ${f}`, ignored && !tracked, ignored && !tracked ? 'present, ignored' : 'NOT IGNORED or tracked by git');
+  }
+
+  // Tools the evidence and isolation depend on.
+  if (APP.kind === 'electron') add('ffmpeg', !!FFMPEG, FFMPEG ?? 'missing: Electron video is encoded from frames with ffmpeg (brew install ffmpeg)');
+  if (APP.isolation.offline) {
+    const ok = process.platform === 'darwin' && fs.existsSync('/usr/bin/sandbox-exec');
+    add('offline sandbox', ok, ok ? 'sandbox-exec, loopback only' : 'isolation.offline needs macOS sandbox-exec; on Linux wrap the CLI in `unshare -rn` (bring lo up) yourself');
   }
 
   // 2. Ports: free before launch, owned by this run after.
@@ -220,6 +307,8 @@ function newestSource() {
 async function launch() {
   const run = runInfo({ create: !process.env.RUN_ID });
   if (!(await doctor({ pre: true }))) process.exit(1);
+  // Services keep this home for the run. An _electron drive makes its own fresh one.
+  if (!(APP.kind === 'electron' && APP.electron.mode === '_electron')) await freshHome(run);
   for (const s of APP.services) {
     startDetached(run, s.name, s.cmd, s.args);
     if (s.readyUrl && !(await waitFor(s.readyUrl))) {
@@ -229,7 +318,7 @@ async function launch() {
   }
   if (APP.kind === 'electron' && APP.electron.mode === 'cdp') {
     const { cmd, args } = APP.electron.start;
-    startDetached(run, 'electron', cmd, args);
+    startDetached(run, 'electron', cmd, [...args, ...electronIsolationArgs(run)]);
     if (!(await waitFor(`http://127.0.0.1:${APP.electron.cdpPort}/json/version`))) {
       console.error(`Electron debug port ${APP.electron.cdpPort} never opened; see ${run.dir}/electron.log`);
       process.exit(1);
@@ -250,6 +339,8 @@ function cleanup() {
   }
   run.state.pids = [];
   run.save();
+  // The scratch home goes with the instance; evidence stays.
+  for (const dir of Object.values(homeDirs(run))) fs.rmSync(dir, { recursive: true, force: true });
   const left = fs.readdirSync(run.dir).filter((f) => f !== 'state.json');
   console.log(`evidence kept in ${run.dir} (${left.length} entries)`);
 }
@@ -257,41 +348,124 @@ function cleanup() {
 // ---------------------------------------------------------------------------
 // sessions: one page to drive, with video
 // ---------------------------------------------------------------------------
+// A session is { page, close, video }. video() runs after close and returns the
+// evidence file, or null when nothing was recorded.
 async function openSession(run, { videoDir } = {}) {
   const pw = await import('playwright');
   if (APP.kind === 'web') {
     const browser = await pw.chromium.launch({ headless: process.env.HEADED ? false : true });
     const context = await browser.newContext({
       viewport: APP.viewport,
-      ...(videoDir ? { recordVideo: { dir: videoDir, size: APP.viewport } } : {}),
+      ...(videoDir ? { recordVideo: { dir: path.join(videoDir, 'native'), size: APP.viewport } } : {}),
     });
     const page = await context.newPage();
     await page.goto(APP.baseUrl);
-    return { page, close: async () => { await context.close(); await browser.close(); } };
+    return {
+      page,
+      close: async () => { await context.close(); await browser.close(); },
+      video: async () => (videoDir ? keepNativeVideo(page, videoDir) : null),
+    };
   }
   if (APP.electron.mode === '_electron') {
+    await freshHome(run);
+    const native = !!videoDir && APP.electron.video === 'native';
     const app = await pw._electron.launch({
-      args: [APP.electron.main, ...APP.electron.args],
+      args: [APP.electron.main, ...APP.electron.args, ...electronIsolationArgs(run)],
       cwd: REPO,
-      env: { ...process.env, ...APP.env(run) },
-      ...(videoDir ? { recordVideo: { dir: videoDir, size: APP.viewport } } : {}),
+      env: appEnv(run),
+      ...(native ? { recordVideo: { dir: path.join(videoDir, 'native'), size: APP.viewport } } : {}),
     });
-    const page = await app.firstWindow();
-    await page.waitForLoadState('domcontentloaded');
-    return { page, electronApp: app, close: async () => { await app.close(); } };
+    const pid = app.process().pid;
+    run.state.pids.push({ name: 'electron', pid });
+    run.save();
+    let stopFrames = null;
+    const close = async () => {
+      const framesVideo = await stopFrames?.();
+      await app.close();
+      run.state.pids = run.state.pids.filter((p) => p.pid !== pid);
+      run.save();
+      return framesVideo;
+    };
+    try {
+      const page = await electronWindow(app);
+      await page.waitForLoadState('domcontentloaded');
+      await page.setViewportSize(APP.viewport).catch(() => {});
+      // Video from screenshots, not recordVideo: native recording of Electron windows
+      // came out blank, or stalled the app's real window, on real apps.
+      if (videoDir) stopFrames = recordFrames(page, videoDir);
+      let framesVideo = null;
+      return {
+        page, electronApp: app,
+        close: async () => { framesVideo = await close(); },
+        video: async () => {
+          if (!native) return framesVideo;
+          const nativeVideo = await keepNativeVideo(page, videoDir);
+          if (nativeVideo && videoBlank(nativeVideo)?.blank === false) {
+            if (framesVideo) fs.rmSync(framesVideo, { force: true });
+            return nativeVideo;
+          }
+          if (nativeVideo) fs.rmSync(nativeVideo, { force: true });
+          console.log('native video blank or missing: kept the screenshot-frame video');
+          return framesVideo;
+        },
+      };
+    } catch (e) {
+      await close().catch(() => {});
+      throw e;
+    }
   }
   // cdp: attach to the instance `launch` started. Do not close it, only disconnect.
   const browser = await pw.chromium.connectOverCDP(`http://127.0.0.1:${APP.electron.cdpPort}`);
-  const page = browser.contexts()[0]?.pages()[0];
-  if (!page) throw new Error('no window on the CDP endpoint');
-  let stopVideo = async () => {};
-  if (videoDir) stopVideo = await cdpScreencast(page, videoDir);
-  return { page, close: async () => { await stopVideo(); await browser.close(); } };
+  const page = browser.contexts()[0]?.pages().find((p) => !APP.electron.windowUrl || p.url().includes(APP.electron.windowUrl));
+  if (!page) throw new Error('no matching window on the CDP endpoint');
+  const stopVideo = videoDir ? await cdpScreencast(page, videoDir) : null;
+  let file = null;
+  return { page, close: async () => { file = await stopVideo?.(); await browser.close(); }, video: async () => file };
 }
 
-// Video for an attached instance: CDP screencast frames, encoded with ffmpeg.
+// The window to drive. Apps often open a splash, placeholder or hidden helper window
+// first; driving that one ends the drive when it closes.
+async function electronWindow(app) {
+  const want = APP.electron.windowUrl;
+  const end = Date.now() + 30000;
+  while (Date.now() < end) {
+    const page = app.windows().find((w) => !w.isClosed() && (!want || w.url().includes(want)));
+    if (page) return page;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  const open = app.windows().map((w) => w.url()).join(', ') || 'none';
+  throw new Error(`no window${want ? ` with "${want}" in its URL` : ''} after 30s (open: ${open})`);
+}
+
+// Playwright records one video per window or page. Keep the driven page's as
+// video.webm and drop the rest (a closed helper window's video is blank).
+async function keepNativeVideo(page, videoDir) {
+  const src = await page.video()?.path().catch(() => null);
+  const dest = path.join(videoDir, 'video.webm');
+  if (src && fs.existsSync(src)) fs.renameSync(src, dest);
+  fs.rmSync(path.join(videoDir, 'native'), { recursive: true, force: true });
+  return fs.existsSync(dest) ? dest : null;
+}
+
+// Video from screenshots every 250 ms until stopped, encoded with real timing.
+function recordFrames(page, videoDir) {
+  const framesDir = path.join(videoDir, 'frames');
+  fs.mkdirSync(framesDir, { recursive: true });
+  const frames = [];
+  let running = true;
+  const loop = (async () => {
+    while (running && !page.isClosed()) {
+      const file = path.join(framesDir, `${String(frames.length).padStart(6, '0')}.jpg`);
+      const t = Date.now() / 1000;
+      if (await page.screenshot({ path: file, type: 'jpeg', quality: 80 }).then(() => true, () => false)) frames.push({ file, t });
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  })();
+  return async () => { running = false; await loop; return encodeFrames(frames, Date.now() / 1000, videoDir); };
+}
+
+// Video for an attached instance: CDP screencast frames.
 async function cdpScreencast(page, videoDir) {
-  fs.mkdirSync(videoDir, { recursive: true });
   const framesDir = path.join(videoDir, 'frames');
   fs.mkdirSync(framesDir, { recursive: true });
   const session = await page.context().newCDPSession(page);
@@ -304,18 +478,51 @@ async function cdpScreencast(page, videoDir) {
   });
   await session.send('Page.startScreencast', { format: 'jpeg', quality: 80 });
   return async () => {
-    const stoppedAt = Date.now() / 1000;
     await session.send('Page.stopScreencast').catch(() => {});
-    if (!frames.length) return;
-    // Hold each frame for its real duration so the video keeps real timing.
-    const list = frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(0.04, ((frames[i + 1]?.t ?? stoppedAt) - f.t)).toFixed(3)}`).join('\n');
-    const listFile = path.join(framesDir, 'list.txt');
-    fs.writeFileSync(listFile, `${list}\nfile '${frames.at(-1).file}'\n`);
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile,
-      '-vf', 'fps=25,scale=trunc(iw/2)*2:trunc(ih/2)*2', '-pix_fmt', 'yuv420p', path.join(videoDir, 'video.mp4')]);
-    fs.rmSync(framesDir, { recursive: true, force: true });
+    return encodeFrames(frames, Date.now() / 1000, videoDir);
   };
 }
+
+const FFMPEG = (() => {
+  try { return execFileSync('sh', ['-c', 'command -v ffmpeg'], { encoding: 'utf8' }).trim() || null; }
+  catch { return null; }
+})();
+
+// Frames to video.mp4, each frame held for its real duration. Returns the file or null.
+function encodeFrames(frames, stoppedAt, videoDir) {
+  const framesDir = path.join(videoDir, 'frames');
+  if (!frames.length || !FFMPEG) {
+    if (!FFMPEG && frames.length) console.log(`no ffmpeg: frames left in ${framesDir}`);
+    return null;
+  }
+  const list = frames.map((f, i) => `file '${f.file}'\nduration ${Math.max(0.04, ((frames[i + 1]?.t ?? stoppedAt) - f.t)).toFixed(3)}`).join('\n');
+  const listFile = path.join(framesDir, 'list.txt');
+  fs.writeFileSync(listFile, `${list}\nfile '${frames.at(-1).file}'\n`);
+  const file = path.join(videoDir, 'video.mp4');
+  execFileSync(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile,
+    '-vf', 'fps=25,scale=trunc(iw/2)*2:trunc(ih/2)*2', '-pix_fmt', 'yuv420p', file]);
+  fs.rmSync(framesDir, { recursive: true, force: true });
+  return file;
+}
+
+// Is the video one flat color all the way through? Samples 2 frames a second and
+// takes the widest luma spread. null when ffmpeg is missing.
+function videoBlank(file) {
+  if (!FFMPEG) return null;
+  try {
+    const out = execFileSync(FFMPEG, ['-v', 'error', '-i', file, '-vf', 'fps=2,signalstats,metadata=print:file=-', '-f', 'null', '-'],
+      { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    let min = 0, spread = 0, frames = 0;
+    for (const line of out.split('\n')) {
+      const m = line.match(/signalstats\.(YMIN|YMAX)=(\d+)/);
+      if (!m) continue;
+      if (m[1] === 'YMIN') min = Number(m[2]);
+      else { spread = Math.max(spread, Number(m[2]) - min); frames += 1; }
+    }
+    return { blank: frames === 0 || spread < 10, frames, spread };
+  } catch (e) { return { blank: true, frames: 0, spread: 0, error: String(e.message).split('\n')[0] }; }
+}
+
 
 // ---------------------------------------------------------------------------
 // drive: run a journey, collect assertions, decide PASS / FAIL / INCONCLUSIVE
@@ -325,14 +532,26 @@ async function drive(journeyPath, label) {
   const run = runInfo();
   const name = path.basename(journeyPath, path.extname(journeyPath));
   const outDir = path.join(run.dir, label ? `${name}-${label}` : name);
+  fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(outDir, { recursive: true });
 
   const results = [];
   const record = (status, msg, detail) => { results.push({ status, msg, detail }); console.log(`${status.padEnd(12)} ${msg}${detail ? ` (${detail})` : ''}`); };
   let step = 0;
 
-  const session = await openSession(run, { videoDir: outDir });
-  const { page } = session;
+  let error = null;
+  let session = null;
+  try { session = await openSession(run, { videoDir: outDir }); }
+  catch (e) { error = e; record('INCONCLUSIVE', 'app did not start', String(e.message ?? e).split('\n')[0]); }
+  const page = session?.page;
+
+  let network = null;
+  if (session && APP.isolation.offline) {
+    const probe = session.electronApp ? session.electronApp.evaluate(NETWORK_PROBE) : NETWORK_PROBE();
+    network = await probe.catch((e) => `probe failed (${e.message})`);
+    console.log(`network from the app: ${network}`);
+    if (network === 'reached') record('INCONCLUSIVE', 'offline drive reached the network', 'drive only through this CLI');
+  }
   const assert = {
     ok: (cond, msg, detail) => record(cond ? 'PASS' : 'FAIL', msg, detail),
     equal: (actual, expected, msg) => record(actual === expected ? 'PASS' : 'FAIL', msg, `expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`),
@@ -361,23 +580,29 @@ async function drive(journeyPath, label) {
     return file;
   };
 
-  let error = null;
-  try {
-    const mod = await import(pathToFileURL(path.resolve(journeyPath)).href);
-    await mod.default({ page, assert, shot, snapshot, run, outDir, electronApp: session.electronApp, log: (m) => console.log(`  ${m}`) });
-  } catch (e) {
-    error = e;
-    record('INCONCLUSIVE', 'journey stopped early', String(e.message ?? e).split('\n')[0]);
-    await shot('error').catch(() => {});
-  } finally {
-    // Hold the end state so the video shows it, not just the trigger.
-    await page.waitForTimeout(1000).catch(() => {});
-    await session.close().catch(() => {});
+  if (session && network !== 'reached') {
+    try {
+      const mod = await import(pathToFileURL(path.resolve(journeyPath)).href);
+      await mod.default({ page, assert, shot, snapshot, run, outDir, electronApp: session.electronApp, log: (m) => console.log(`  ${m}`) });
+    } catch (e) {
+      error = e;
+      record('INCONCLUSIVE', 'journey stopped early', String(e.message ?? e).split('\n')[0]);
+      await shot('error').catch(() => {});
+    } finally {
+      // Hold the end state so the video shows it, not just the trigger.
+      await page.waitForTimeout(1000).catch(() => {});
+    }
   }
+  await session?.close().catch(() => {});
 
-  // Playwright names videos by hash; give the file a stable name.
-  for (const f of fs.readdirSync(outDir)) {
-    if (f.endsWith('.webm') && f !== 'video.webm') fs.renameSync(path.join(outDir, f), path.join(outDir, 'video.webm'));
+  // A drive without watchable video is not proof: a missing or one-color video turns
+  // a PASS into INCONCLUSIVE. Unchecked (no ffmpeg) is reported, not judged.
+  const videoFile = session ? await session.video().catch(() => null) : null;
+  const check = videoFile ? videoBlank(videoFile) : null;
+  const video = { file: videoFile ? path.basename(videoFile) : null, ...(check ?? { blank: null }) };
+  console.log(`video: ${video.file ?? 'none'}${check ? (check.blank ? ` BLANK (luma spread ${check.spread})` : ` ok (luma spread ${check.spread})`) : videoFile ? ' (not checked: no ffmpeg)' : ''}`);
+  if (session && !results.some((r) => r.status !== 'PASS') && results.length && (!videoFile || check?.blank)) {
+    record('INCONCLUSIVE', 'video shows the drive', videoFile ? 'video is one flat color' : 'no video was recorded');
   }
 
   const verdict = results.some((r) => r.status === 'FAIL') ? 'FAIL'
@@ -386,7 +611,7 @@ async function drive(journeyPath, label) {
   const report = {
     journey: path.relative(REPO, path.resolve(journeyPath)), label: label ?? null, verdict,
     commit: git(['rev-parse', 'HEAD']), dirty: !!git(['status', '--porcelain', '--untracked-files=no']),
-    at: new Date().toISOString(), results, error: error ? String(error.stack ?? error) : null,
+    at: new Date().toISOString(), results, video, network, error: error ? String(error.stack ?? error) : null,
     files: fs.readdirSync(outDir),
   };
   fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(report, null, 2));
@@ -426,6 +651,19 @@ function info() {
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (n) => { const i = rest.indexOf(n); return i >= 0 ? rest[i + 1] : undefined; };
 const positional = rest.filter((a, i) => !a.startsWith('--') && rest[i - 1] !== '--label');
+
+// isolation.offline: commands that start the app re-run themselves inside the sandbox.
+// Everything they spawn inherits it, including detached services. doctor --pre and
+// installs stay outside, since they may need the network.
+if (APP.isolation.offline && OFFLINE_COMMANDS.has(cmd) && process.env.VERIFY_OFFLINE !== '1') {
+  if (process.platform !== 'darwin') {
+    console.error('isolation.offline needs macOS sandbox-exec. Run without it, or wrap this CLI yourself (Linux: unshare -rn, then bring lo up).');
+    process.exit(2);
+  }
+  const child = spawnSync('/usr/bin/sandbox-exec', ['-p', OFFLINE_PROFILE, process.execPath, fileURLToPath(import.meta.url), cmd, ...rest],
+    { stdio: 'inherit', env: { ...process.env, VERIFY_OFFLINE: '1' } });
+  process.exit(child.status ?? 2);
+}
 
 try {
   switch (cmd) {

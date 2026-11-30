@@ -30,6 +30,8 @@ export RUN_ID=<id>
 - Ready when: <URL answers / window shows / log line>, with <seed data> loaded into a fresh data dir at `/tmp/<repo>-<run-id>/data`.
 - Needs: <env files, accounts, local services>.
 - Two instances side by side: <yes, ports derive from ... | no: never drive an instance this run did not start>.
+- World per drive: <a scratch HOME at `/tmp/<repo>-<run-id>/home` seeded with <fake profiles, prefs>, its own `--user-data-dir`, a minimal env. The app never sees your real <profiles, prefs, Keychain> | none: drives use your real HOME, so <what they may touch>>.
+- Network: <offline: every drive runs inside `sandbox-exec` (loopback and Unix sockets only) and prints `network from the app: refused (EPERM)`; a probe that gets through is INCONCLUSIVE. Fakes: <scripted CLI on PATH, local stub> | online: <what the app reaches>>.
 
 ## Doctor
 
@@ -71,9 +73,9 @@ export default async ({ page, assert, shot, snapshot, log }) => {
 
 ## Evidence
 
-Each drive writes `/tmp/<repo>-<run-id>/<journey>-<label>/` with `video.webm` (or `video.mp4`), numbered screenshots, ARIA snapshots and `report.json` (verdict, commit, each assertion).
+Each drive writes `/tmp/<repo>-<run-id>/<journey>-<label>/` with <`video.webm` (web, native) | `video.mp4` (Electron: a screenshot every 250 ms, since Playwright's recordVideo blanks or stalls Electron windows)>, numbered screenshots, ARIA snapshots and `report.json` (verdict, commit, each assertion, the video check<, the network probe>).
 
-- Assertions decide, video shows. PASS needs at least one assertion and no FAIL or INCONCLUSIVE. INCONCLUSIVE is not a pass.
+- Assertions decide, video shows. PASS needs at least one assertion and no FAIL or INCONCLUSIVE. INCONCLUSIVE is not a pass. A missing video, or one that is a single flat color, makes the drive INCONCLUSIVE.
 - Before and after use the same journey and the same data. For a bug, a before run that passes means no reproduction, so no fix.
 - Exercise the real user path. Capture the trigger and the end state. Check side effects: <files, rows, requests, a reload round trip>.
 - Mocks only behind a production boundary: <which ones are allowed here, if any>.
@@ -86,7 +88,7 @@ Each drive writes `/tmp/<repo>-<run-id>/<journey>-<label>/` with `video.webm` (o
 node .agents/skills/verify-<app>/control-<app>.mjs cleanup
 ```
 
-Stops only what this run started (pids in the run folder), never by process name. Evidence stays in `/tmp/<repo>-<run-id>/`. <scaffolding to remove, if any>.
+Stops only what this run started (pids in the run folder), never by process name, and removes the scratch home. Evidence stays in `/tmp/<repo>-<run-id>/`. <scaffolding to remove, if any>.
 
 ## Helpers
 

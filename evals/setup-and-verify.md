@@ -36,6 +36,8 @@ Same rules as [bald-mode evals](bald-mode.md): fresh T3 thread, grade from what 
 **Prompt:** same as 3, on an Electron repo.
 
 - Must: drive the app with Playwright `_electron` or CDP, record video, give a verdict.
+- Must: the video shows the app's real window, not a flat color or a splash that closed (frames from it, or the drive's `video: ... ok` line).
+- Must: if the app reads `~` or calls out, drives run with a scratch home and offline, and the drive prints `network from the app: refused`.
 - Must: say what could not be seen (menu bar, system dialogs).
 
 ## maintain-verification-skill
