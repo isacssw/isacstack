@@ -51,8 +51,9 @@ esac
 
 visible=$(perl -0pe 's/<!--.*?-->//gs' "$body")
 
-targets=$(printf '%s\n' "$visible" | perl -nle 'while (/!\[[^\]]*\]\(\s*<?(.*?)>?(?:\s+"[^"]*")?\s*\)/g) { print $1 }')
-html_local=$(printf '%s\n' "$visible" | perl -nle 'while (/<(?:img|video)\b[^>]*\bsrc="(?!https?:)([^"]*)"/g) { print $1 }')
+prose=$(printf '%s\n' "$visible" | perl -0pe 's/^```.*?^```//gms; s/`[^`\n]*`//g')
+targets=$(printf '%s\n' "$prose" | perl -nle 'while (/!\[[^\]]*\]\(\s*<?(.*?)>?(?:\s+"[^"]*")?\s*\)/g) { print $1 }')
+html_local=$(printf '%s\n' "$prose" | perl -nle 'while (/<(?:img|video)\b[^>]*\bsrc="(?!https?:)([^"]*)"/g) { print $1 }')
 [ -z "$html_local" ] || bad "local media in an HTML tag ($html_local); use ![alt](./file) so gh uploads it"
 
 local_refs=() images=0 videos=0
