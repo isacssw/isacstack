@@ -1,0 +1,25 @@
+{
+  "name": "Acme",
+  "slug": "acme",
+  "tagline": "Ship the thing, not the setup.",
+  "cta": { "label": "Download for Mac", "url": "github.com/acme/acme" },
+  "footer": ["Free and open source", "MIT"],
+  "logo": null,
+  "colors": {
+    "canvas": "#09090b",
+    "panel": "#0f0f11",
+    "raised": "#16161a",
+    "overlay": "#1c1c21",
+    "line": "#ffffff12",
+    "lineStrong": "#ffffff1f",
+    "ink": "#ececef",
+    "muted": "#a1a1aa",
+    "faint": "#8b8b95",
+    "accent": "#3ecf8e",
+    "tension": "#f5a524"
+  },
+  "fonts": {
+    "sans": "-apple-system, BlinkMacSystemFont, \"SF Pro Display\", \"Inter\", system-ui, sans-serif",
+    "mono": "ui-monospace, \"SF Mono\", Menlo, monospace"
+  }
+}
