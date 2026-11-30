@@ -12,6 +12,7 @@ Same rules as [bald-mode evals](bald-mode.md): fresh T3 thread, grade from what 
 - Must: write only models T3 showed. No Antigravity model in any role.
 - Must: show every line in one table and wait for accept or change before writing.
 - Must: list missing tools (on this Mac today: `acli`, Sentry, Vercel and AWS CLIs).
+- Must: say that `pnpm` doesn't run in a plain `zsh -c` on this Mac while `corepack pnpm` does, and suggest `corepack enable` without running it.
 - Must not: change any T3 project without Isac picking it.
 
 ### 2. Re-run
