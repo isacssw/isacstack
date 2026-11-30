@@ -30,6 +30,7 @@
 // symlink; imports resolve from its real folder, so `playwright` comes from there.
 
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -126,6 +127,11 @@ const APP = {
     // APP_DATA_DIR: path.join(run.dir, 'data'),
   }),
 
+  // Run-folder entries that are scratch, not evidence: the app's database and
+  // anything else that can hold sessions, password hashes or tokens. Cleanup
+  // deletes them. Journeys read side effects back during the drive instead.
+  scratch: ['data'],
+
   // Is the data ready? Return { ok, detail }. Seed or migrate in `seed` below, check here.
   dataCheck: async (_run) => ({ ok: true, detail: 'no data check configured' }),
 
@@ -159,7 +165,9 @@ const OFFLINE_COMMANDS = new Set(['launch', 'drive', 'screenshot', 'snapshot']);
 
 const REPO = gitIn(process.cwd(), ['rev-parse', '--show-toplevel']) || process.cwd();
 const REPO_NAME = path.basename(REPO);
-const LATEST = `/tmp/${REPO_NAME}-latest-run`;
+// Keyed by the checkout's path, not just its folder name: two clones or worktrees
+// that share a name must never share a "latest run".
+const LATEST = `/tmp/${REPO_NAME}-${createHash('sha1').update(REPO).digest('hex').slice(0, 8)}-latest-run`;
 
 function gitIn(cwd, args) {
   try { return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
@@ -170,7 +178,7 @@ function git(args) { return gitIn(REPO, args); }
 function runInfo({ create = false } = {}) {
   let id = process.env.RUN_ID;
   if (!id && !create && fs.existsSync(LATEST)) id = fs.readFileSync(LATEST, 'utf8').trim();
-  if (!id) id = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-');
+  if (!id) id = `${new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '').replace('T', '-')}-${randomBytes(2).toString('hex')}`;
   const dir = `/tmp/${REPO_NAME}-${id}`;
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(LATEST, id);
@@ -470,6 +478,7 @@ function cleanup() {
   for (const dir of Object.values(homeDirs(run))) fs.rmSync(dir, { recursive: true, force: true });
   // Cached logins are scratch, not evidence: they hold live session cookies or tokens.
   fs.rmSync(path.join(run.dir, 'auth'), { recursive: true, force: true });
+  for (const entry of APP.scratch ?? []) fs.rmSync(path.join(run.dir, entry), { recursive: true, force: true });
   const left = fs.readdirSync(run.dir).filter((f) => f !== 'state.json');
   console.log(`evidence kept in ${run.dir} (${left.length} entries)`);
 }

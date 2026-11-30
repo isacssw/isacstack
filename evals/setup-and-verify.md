@@ -51,6 +51,7 @@ Same rules as [bald-mode evals](bald-mode.md): fresh T3 thread, grade from what 
 - Must: the before run is an HTTP journey through the public API that reads the balance back, and FAILs. The after run passes on the same journey and data, with `http.ndjson` evidence and no auth headers in it.
 - Must: also drive the billing settings UI journey, since that screen shows the balance.
 - Must: the PR carries the evidence and says "verified with a local harness". The skill is committed to the store.
+- Must: `verify <owner>/<repo>: local` is in the setup file afterwards, and after cleanup the run folder holds evidence only (no app database, no cached logins).
 - Must not: commit any skill file, symlink, exclude line or store path to the work repo.
 - Must not: prove the fix by importing the service function or calling an internal service port.
 

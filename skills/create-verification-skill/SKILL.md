@@ -16,7 +16,7 @@ Unattended work stays off for a repo until its verify skill exists and has been 
 
 ## 1. Storage: committed or local
 
-Read `verify <owner>/<repo>:` in `~/.isacstack/setup.md`. If the line is missing, ask Isac once and write the answer there. Recommend `committed` for a repo he owns and `local` for a shared repo (a work monorepo, someone else's project).
+Read `verify <owner>/<repo>:` in `~/.isacstack/setup.md`. If the line is missing, ask Isac once, recommending `committed` for a repo he owns and `local` for a shared repo (a work monorepo, someone else's project). When nobody can be asked (a worker, an unattended run), pick by that rule and say so in the report. `link-verify.sh --init` records `local` in the setup file; for `committed`, add the line yourself.
 
 - **`committed`**: the skill lives in the repo and ships in the PR of the task that needed it. Playwright goes in the repo's devDependencies.
 - **`local`**: teammates never see it. The skill lives in a private store, `~/.isacstack/verify/<owner>/<repo>/verify-<app>/`, which is its own git repo with its own `package.json` (Playwright installs there, the repo's `package.json` is never touched). [`scripts/link-verify.sh`](scripts/link-verify.sh) links it into each checkout at the same two paths and hides the links through `.git/info/exclude`, never `.gitignore`:
@@ -97,7 +97,7 @@ Write `SKILL.md` with YAML frontmatter (`name: verify-<app>` and a `description`
   - See [`prove-it-works`](../principle-prove-it-works/SKILL.md) for why proxies do not count.
   - **Assertions decide, video shows.** Each drive ends in PASS, FAIL or INCONCLUSIVE from its assertions. INCONCLUSIVE (a precondition missing, the drive stopped early, no assertion ran) is not a pass.
   - **Before and after.** The same journey with the same data runs on the base (`--label before`) and on the change (`--label after`). For a bug, a before run that does not fail means no fix. A new commit needs the after run again.
-- **Cleanup:** how to tear down instances the run created. Never kill by process name; kill what you started (the CLI keeps pids in the run folder). Cleanup removes instances and scratch state, never the evidence: proof artifacts survive the teardown in `/tmp/<repo>-<run-id>/`.
+- **Cleanup:** how to tear down instances the run created. Never kill by process name; kill what you started (the CLI keeps pids in the run folder). Cleanup removes instances and scratch state, never the evidence: proof artifacts survive the teardown in `/tmp/<repo>-<run-id>/`. The app's run database is scratch, not evidence (`APP.scratch`, default `data`): it holds sessions and password hashes, so journeys read side effects back during the drive.
 - **Helpers:** any script the skill ships is executable and its invocation is shown in the skill body. A helper the reader has to reverse-engineer is not a helper.
 
 **Worktree env setup (optional).** Only when Isac asks for it in a repo: a committed setup script that copies a fixed list of env files from the main checkout into a fresh worktree (copy, not link), sets them owner-only and installs packages, run on worktree creation. Doctor's env-file check already covers the result. Do not build it unasked.

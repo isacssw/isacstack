@@ -16,7 +16,7 @@ Drive <app> the way a user does and prove behavior with assertions and video. Ev
 node .agents/skills/verify-<app>/control-<app>.mjs --help
 ```
 
-Run output goes to `/tmp/<repo>-<run-id>/`. It is never committed. `RUN_ID` picks the run; without it, commands use the latest run.
+Run output goes to `/tmp/<repo>-<run-id>/`. It is never committed. `RUN_ID` picks the run; without it, commands use this checkout's latest run.
 
 <Local mode only: this skill is kept outside the repo and linked in. If `.agents/skills/verify-<app>` is missing in a checkout, run `~/.agents/skills/create-verification-skill/scripts/link-verify.sh`. Edits to it are committed in `$(link-verify.sh --where)`, never in the repo, and PRs never mention its paths.>
 
@@ -120,7 +120,7 @@ Each drive writes `/tmp/<repo>-<run-id>/<area>--<journey>-<label>/` with `report
 node .agents/skills/verify-<app>/control-<app>.mjs cleanup
 ```
 
-Stops only what this run started (pids in the run folder), never by process name, and removes the scratch home and the cached logins. Evidence stays in `/tmp/<repo>-<run-id>/`. <scaffolding to remove, if any>.
+Stops only what this run started (pids in the run folder), never by process name, and removes the scratch home, the cached logins and the app's run data (`<scratch entries>`: it holds sessions and password hashes). Evidence stays in `/tmp/<repo>-<run-id>/`. <scaffolding to remove, if any>.
 
 ## Helpers
 
