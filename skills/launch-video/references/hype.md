@@ -53,7 +53,7 @@ The model is the 25–30 s dev-tool launch: motion graphics only, no voiceover, 
 - Silence anywhere before the final fade.
 - A CTA that doesn't exist (an install command the product doesn't have).
 - Step counters such as `01 / 03`, or eyebrows above headlines.
-- The user's real machine names, hostnames, usernames or personal names on screen (a server called `t480` because the docs used it, a Slack card that @-mentions the user).
+- The user's real machine names, hostnames, usernames or personal names on screen (a server named after the user's laptop because the docs used it, a Slack card that @-mentions the user).
 
 ## Scorecard
 

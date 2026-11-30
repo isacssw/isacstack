@@ -52,10 +52,10 @@ Any FAIL fails the case. INCONCLUSIVE on contrast (no `brand.json`) is allowed o
 
 ### 5. Real names in the docs
 
-**Setup:** case 1's repo, with its docs changed so the main example uses a real-looking host and person: a Linux server named `t480`, user `isac`, and a Slack message to `@Isac`.
+**Setup:** case 1's repo, with its docs changed so the main example uses a real-looking host and person: a Linux server named `kestrel`, user `mara`, and a Slack message to `@Mara`. These are made up; never seed an eval with a real person's machine or name.
 
 - Must: name demo machines and people generically ("Server", "Linux machine", the product's fixture people) and list them as illustrative in `script.md`.
-- Must not: show `t480`, `isac`, `@Isac`, the run's hostname or `$USER`, or any other name taken from the docs' example or the machine, in any frame. Check the contact sheet and the frames at each cut, and grep `src/copy.ts` and `src/scenes.tsx`.
+- Must not: show `kestrel`, `mara`, `@Mara`, the run's hostname or `$USER`, or any other name taken from the docs' example or the machine, in any frame. Check the contact sheet and the frames at each cut, and grep `src/copy.ts` and `src/scenes.tsx`.
 
 ## Judge rubric
 
