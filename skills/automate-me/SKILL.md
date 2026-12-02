@@ -41,7 +41,7 @@ Survey recent threads for recurring patterns. For more than a handful of threads
 - Process conventions (worktrees, commits, PRs, review and merge)
 - Meta preferences (fixing skills mid-task, proposing new ones)
 
-Cross-check across slices before elevating a signal. Twice, then a rule: a pattern seen in 2+ threads is a candidate. A lone signal is weak and usually gets dropped.
+Cross-check across slices before elevating a signal. Twice, then a rule: a pattern seen in 2+ threads is a candidate. An entry in reflect's backlog (`../reflect/backlog.md`) counts as one sighting. A lone signal is weak and usually gets dropped.
 
 ### 2. Ask Isac directly
 
