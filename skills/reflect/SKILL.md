@@ -12,7 +12,7 @@ Read the whole thread with `t3_thread_read`, and the decision log when the run h
 
 Keep a finding only if it will still hold in six months, would change what a future agent does, and routes to a skill the session used. Read that skill first and drop what it already says clearly. Drop one-offs and details that drift, such as SHAs, versions and counts. A skill that should have fired gets its description tuned.
 
-Twice, then a rule. A new rule, check or skill needs the same failure seen twice. Look for an earlier instance in past T3 threads ([recall](../recall/SKILL.md)). A failure seen once goes to the backlog with a pointer, so the next reflect or the weekly [automate-me](../automate-me/SKILL.md) pass can match it.
+Twice, then a rule. A new rule, check or skill needs the same failure seen twice. Look for an earlier instance in past T3 threads ([recall](../recall/SKILL.md)). A failure seen once goes to the backlog, [backlog.md](backlog.md), with a pointer, so the next reflect or the weekly [automate-me](../automate-me/SKILL.md) pass can match it. Read the backlog before you call a finding new: a match there is the second sighting. The backlog lands through the same PR as the run's other edits.
 
 What a type, lint, test, script or check could enforce goes to [correct](../correct/SKILL.md), not into prose. Prose is the last resort.
 
