@@ -150,6 +150,16 @@ attach=()
 for t in ${local_refs[@]+"${local_refs[@]}"}; do attach+=(--attach "$t"); done
 err=$(cd "$body_dir" && "$gh" pr edit "$url" --body-file "$(basename "$body")" ${attach[@]+"${attach[@]}"} 2>&1 >/dev/null) || { echo "$err" >&2; exit 4; }
 
+# gh writes an attached video as a plain link, [alt](url). GitHub shows a player only for the bare URL in a paragraph
+# of its own, so rewrite each link-only line to that.
+uploaded="$body_dir/pr-body.uploaded.md"
+"$gh" pr view "$url" --json body --jq .body >"$uploaded"
+players="$body_dir/pr-body.players.md"
+perl -0pe 's{\n*^\[[^\]\n]*\]\((https://github\.com/user-attachments/assets/[^)\s]+)\)[ \t]*$\n*}{\n\n$1\n\n}mg' "$uploaded" >"$players"
+if ! cmp -s "$uploaded" "$players"; then
+	err=$("$gh" pr edit "$url" --body-file "$players" 2>&1 >/dev/null) || { echo "$err" >&2; exit 4; }
+fi
+
 api=$(printf '%s' "$url" | sed -E 's#https://github.com/([^/]+)/([^/]+)/pull/([0-9]+)#repos/\1/\2/pulls/\3#')
 html=$("$gh" api "$api" -H 'Accept: application/vnd.github.html+json' --jq .body_html 2>/dev/null)
 shown_img=$(grep -oE '<img [^>]*src="https://(private-user-images\.githubusercontent\.com|github\.com/user-attachments)' <<<"$html" | wc -l | tr -d ' ')
