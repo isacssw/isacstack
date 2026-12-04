@@ -28,3 +28,11 @@ entry in the same PR. Drop an entry that no longer applies.
 - Change on a repeat: a review that passes with notes lists each note as a ready-to-file follow-up issue (title and
   body), and the coordinator files them after the merge, with the owner's go when filing is outward-facing.
 - Skill: bald-mode, `playbooks/shipping.md` (`PASS+NOTES`).
+
+### Bald mode asks for a todo tool the harness doesn't have
+
+- Seen: 2026-12-04, isacssw/serra#109 (the Linux and Windows plan, run in T3 Code).
+- What happened: bald mode says to copy the playbook's steps into the todo tool. The session had none, so the steps
+  lived only in the agent's head, and the PR said so under Not checked.
+- Change on a repeat: "copy its steps into the todo tool, or into `checklist.md` in the run folder when there is none".
+- Skill: bald-mode, `SKILL.md` step 3 of Start of every run.
