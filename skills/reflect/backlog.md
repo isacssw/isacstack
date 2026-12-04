@@ -31,7 +31,7 @@ entry in the same PR. Drop an entry that no longer applies.
 
 ### Bald mode asks for a todo tool the harness doesn't have
 
-- Seen: 2026-12-04, isacssw/serra#109 (the Linux and Windows plan, run in T3 Code).
+- Seen: 2026-12-04, a multi-phase plan run in T3 Code.
 - What happened: bald mode says to copy the playbook's steps into the todo tool. The session had none, so the steps
   lived only in the agent's head, and the PR said so under Not checked.
 - Change on a repeat: "copy its steps into the todo tool, or into `checklist.md` in the run folder when there is none".
