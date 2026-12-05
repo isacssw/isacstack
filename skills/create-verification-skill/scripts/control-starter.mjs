@@ -164,7 +164,9 @@ const OFFLINE_PROFILE = `(version 1)
 const OFFLINE_COMMANDS = new Set(['launch', 'drive', 'screenshot', 'snapshot']);
 
 const REPO = gitIn(process.cwd(), ['rev-parse', '--show-toplevel']) || process.cwd();
-const REPO_NAME = path.basename(REPO);
+// The repo's name from its origin remote. A worktree's folder is named after its branch (T3: `<branch>-<hash>`),
+// so its basename names the run folder after the branch, not the repo.
+const REPO_NAME = path.basename(gitIn(REPO, ['remote', 'get-url', 'origin']) ?? REPO).replace(/\.git$/, '');
 // Keyed by the checkout's path, not just its folder name: two clones or worktrees
 // that share a name must never share a "latest run".
 const LATEST = `/tmp/${REPO_NAME}-${createHash('sha1').update(REPO).digest('hex').slice(0, 8)}-latest-run`;
