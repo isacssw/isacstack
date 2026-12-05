@@ -20,11 +20,30 @@ entry in the same PR. Drop an entry that no longer applies.
   doesn't spend its verdict on CI timing.
 - Skill: bald-mode, `playbooks/shipping.md` step 1.
 
-### Non-blocking review findings left only in the verdict
+### Bald mode asks for a todo tool the harness doesn't have
 
-- Seen: 2026-12-02, review of isacssw/serra#105.
-- What happened: the verdict listed two minor behaviour issues that didn't block merging. They lived only in the
-  reply, so once the PR merged nothing tracked them.
-- Change on a repeat: a review that passes with notes lists each note as a ready-to-file follow-up issue (title and
-  body), and the coordinator files them after the merge, with the owner's go when filing is outward-facing.
-- Skill: bald-mode, `playbooks/shipping.md` (`PASS+NOTES`).
+- Seen: 2026-12-04, a multi-phase plan run in T3 Code.
+- What happened: bald mode says to copy the playbook's steps into the todo tool. The session had none, so the steps
+  lived only in the agent's head, and the PR said so under Not checked.
+- Change on a repeat: "copy its steps into the todo tool, or into `checklist.md` in the run folder when there is none".
+- Skill: bald-mode, `SKILL.md` step 3 of Start of every run.
+
+### No way to verify the Linux app
+
+- Seen: 2026-12-04, Linux AppImage stack (isacssw/serra#111 to #116).
+- What happened: verify-serra drives the Mac app only, through `sandbox-exec` and `real-click.swift`. Linux QA needed a
+  throwaway `qa/` branch with a temporary workflow. It ran `scripts/qa` under `xvfb-run`, openbox and `unshare -n` on
+  the `ubuntu-24.04` and `ubuntu-24.04-arm` runners, and the evidence was downloaded as artifacts. Then the branch was
+  deleted.
+- Change on a repeat: verify-serra gets a Linux section. It runs the same journeys on CI runners, and no Linux machine
+  is changed.
+- Skill: verify-serra (serra repo, `.agents/skills/verify-serra/`).
+
+### Scripted CHANGELOG edits land under a released version
+
+- Seen: 2026-12-04, same stack.
+- What happened: a script added the CHANGELOG lines after the first `###` heading, which was the released alpha.12. Moving
+  them under Unreleased took extra commits, because force-push isn't allowed.
+- Change on a repeat: a check in `scripts/lint-repo.ts` that a branch adds no lines under a released version (route to
+  correct).
+- Skill: correct.
