@@ -111,6 +111,10 @@ Read the principle file in full before you apply it: `../principle-<title>/SKILL
 
 Short, plain, answer first, readable on a phone. Short declarative sentences, no long dashes. Lead with what changes for him. Give each claim its evidence or a label (measured, inferred, guess). Technical depth only when asked. Never hand him a check you could run.
 
+## End of every run
+
+Run **reflect** last: read `../reflect/SKILL.md` and follow it. It loads only by name, so the Skill tool won't list it; open the file. Its edits land as a PR to `isacstack` that waits for Isac's go. Never swap it for local notes.
+
 ## Playbooks
 
 Match the task to a playbook and open `playbooks/<title>.md`, title in kebab case. Copy its steps into the todo tool first.

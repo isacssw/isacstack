@@ -47,3 +47,22 @@ entry in the same PR. Drop an entry that no longer applies.
 - Change on a repeat: a check in `scripts/lint-repo.ts` that a branch adds no lines under a released version (route to
   correct).
 - Skill: correct.
+
+### A copy change breaks exact-text assertions found only at film time
+
+- Seen: 2026-12-09, the word cut on isacssw/skiller#5.
+- What happened: a pass that rewrote most of the app's strings kept `pnpm check` and the unit tests green, but journeys
+  and recorded flows still asserted the old wording. Each one failed separately, the last ones only during a 24-film
+  re-record (a drawer source shown as `owner/repo` instead of a URL).
+- Change on a repeat: before driving, a script lists every old string a diff removed that a journey or flow still
+  asserts, so they get fixed in one pass.
+- Skill: create-verification-skill (a helper every verify skill gets).
+
+### A fixture drive screenshot shows the real home path
+
+- Seen: 2026-12-09, the word cut on isacssw/skiller#5.
+- What happened: Settings › Agent in a fixture-home drive showed the real agent binary path under the real home folder.
+  The screenshot had to be left out of the public PR by hand.
+- Change on a repeat: `pr-proof.sh` refuses media whose OCR text, or the PNG's source drive, names the real home folder
+  (route to correct).
+- Skill: bald-mode, `scripts/pr-proof.sh`.
