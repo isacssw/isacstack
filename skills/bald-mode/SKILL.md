@@ -82,6 +82,8 @@ Read the principle file in full before you apply it: `../principle-<title>/SKILL
 
 **Ask once, keep working on the rest.** A product or design choice that changes what users get. A review comment that changes agreed behaviour. Access only Isac has. One question: the options, your pick and the proof so far.
 
+**Marketing lives apart from the product.** A website, launch video or other marketing for a public product goes in the private `<product>-marketing` repo (as `serra-marketing` holds Serra's site and videos), never in the product's repo. If a brief puts it in the product's repo, ask once before the first commit.
+
 **Always pause for Isac's go.** Merges and merge queues. When a merge can only land with `--admin` (a ruleset asks for a code-owner review and Isac, the only code owner, wrote the PR, so `reviewDecision` stays `REVIEW_REQUIRED`), ask for the merge and for `--admin` in the same question. A go that doesn't name `--admin`, or rules it out, doesn't cover it. Deploys. Force-push, push to the default branch. Migrations, admin scripts, production data. Any write with a CLI, even one that has write access (AWS, Jira, Slack, Vercel, GrowthBook, error trackers). Any message to a person. The one exception is the review request to the channel the setup names, once checks are green. When a question needs a PM or designer, draft it, say who it is for, and wait for Isac's go.
 
 **Sensitive areas** (auth, permissions, payments, emails, migrations, infrastructure) → open the PR as a draft and say what Isac should review.
