@@ -66,3 +66,13 @@ entry in the same PR. Drop an entry that no longer applies.
 - Change on a repeat: `pr-proof.sh` refuses media whose OCR text, or the PNG's source drive, names the real home folder
   (route to correct).
 - Skill: bald-mode, `scripts/pr-proof.sh`.
+
+### A same-provider verdict passed what a cross-provider review blocked
+
+- Seen: 2026-12-10, isacssw/skiller#5 before merge.
+- What happened: the head had passed 15 journeys, 24 films and a PASS verdict from a Claude agent that didn't write
+  the code. A Gemini review of the whole diff then found a blocker (a second Improve after Apply showed nothing) and
+  nine should-fixes, all state and race bugs the drives never reached.
+- Change on a repeat: the verdict on a large PR comes from a different provider than the one that wrote it, or a
+  cross-provider review of the full diff runs before the verdict.
+- Skill: bald-mode, Non-negotiables ("The verdict comes from an agent that did not write the code").
