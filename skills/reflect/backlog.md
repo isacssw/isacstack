@@ -47,3 +47,32 @@ entry in the same PR. Drop an entry that no longer applies.
 - Change on a repeat: a check in `scripts/lint-repo.ts` that a branch adds no lines under a released version (route to
   correct).
 - Skill: correct.
+
+### A copy change breaks exact-text assertions found only at film time
+
+- Seen: 2026-12-09, the word cut on isacssw/skiller#5.
+- What happened: a pass that rewrote most of the app's strings kept `pnpm check` and the unit tests green, but journeys
+  and recorded flows still asserted the old wording. Each one failed separately, the last ones only during a 24-film
+  re-record (a drawer source shown as `owner/repo` instead of a URL).
+- Change on a repeat: before driving, a script lists every old string a diff removed that a journey or flow still
+  asserts, so they get fixed in one pass.
+- Skill: create-verification-skill (a helper every verify skill gets).
+
+### A fixture drive screenshot shows the real home path
+
+- Seen: 2026-12-09, the word cut on isacssw/skiller#5.
+- What happened: Settings › Agent in a fixture-home drive showed the real agent binary path under the real home folder.
+  The screenshot had to be left out of the public PR by hand.
+- Change on a repeat: `pr-proof.sh` refuses media whose OCR text, or the PNG's source drive, names the real home folder
+  (route to correct).
+- Skill: bald-mode, `scripts/pr-proof.sh`.
+
+### A same-provider verdict passed what a cross-provider review blocked
+
+- Seen: 2026-12-10, isacssw/skiller#5 before merge.
+- What happened: the head had passed 15 journeys, 24 films and a PASS verdict from a Claude agent that didn't write
+  the code. A Gemini review of the whole diff then found a blocker (a second Improve after Apply showed nothing) and
+  nine should-fixes, all state and race bugs the drives never reached.
+- Change on a repeat: the verdict on a large PR comes from a different provider than the one that wrote it, or a
+  cross-provider review of the full diff runs before the verdict.
+- Skill: bald-mode, Non-negotiables ("The verdict comes from an agent that did not write the code").
