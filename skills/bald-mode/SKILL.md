@@ -1,7 +1,6 @@
 ---
 name: bald-mode
-description: Isac's agent workflow for any repo. Routes a task to a playbook, holds Isac's act, ask and stop rules, and makes every change prove itself before it reaches a PR. Use only when the user or a brief says bald-mode.
-disable-model-invocation: true
+description: Isac's agent workflow for any repo. Routes a task to a playbook, holds Isac's act, ask and stop rules, and makes every change prove itself before it reaches a PR. Use only when the user or a brief says bald-mode, including a brief relayed by another tool or agent; load it before the first step.
 ---
 
 # Bald mode
