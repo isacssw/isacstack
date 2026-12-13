@@ -24,6 +24,7 @@ Name the principles that shaped the change in `## Why` or `## Tradeoffs`, not in
 - `Proof head: <sha>` on one line: the head the proof ran on.
 - The acceptance table: header cells `Before` and `After`, one row per thing that must be true, PASS, FAIL or INCONCLUSIVE in every row.
 - Before and after screenshots and video, inline. A change with nothing to film (CLI output) gets a `No video:` line with the reason and screenshots of the output. A change with nothing to show at all (docs) gets a `No media:` line.
+- Every captioned or narrated video has been watched by an agent that didn't make it. That agent pulls frames (about 4 fps), checks each caption against the screen under it, and checks the last seconds for teardown. A green run proves only its assertions, not the video. Re-record what it flags.
 - The run history: one row per run, with header cells `HEAD` and `Tree` (what it built: old code, the fix uncommitted, the committed head) and the verdict. Put a long one in a `<details>` block in the body, never only in a later comment.
 
 Media, tables and `<details>` blocks don't count toward the 40-line limit.
