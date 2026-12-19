@@ -40,4 +40,6 @@ Attached files are as visible as the repo. On a public repo anyone can open them
 
 Stack follow-ups by base branch. Open PRs ready for review with `gh pr create` without `--draft`. Open as a draft only when the change touches a sensitive area (auth, permissions, payments, emails, migrations, infrastructure), and say in the body and to Isac what he needs to review. Link the PR to the thread with `link_pull_request`. Opening a PR does not start a babysit; `babysit.md` does.
 
+Right after `gh pr create`, and before trusting `gh pr checks`, run `gh pr view <pr> --json mergeable`. GitHub runs no `pull_request` checks on a `CONFLICTING` PR, so `gh pr checks` says "no checks reported" instead of failing. Base moved while you worked: merge the base into the branch (never rebase and force-push), rerun the proof at the new head, and say so in the PR.
+
 The review request goes out only once checks, threads and proof are green at the current head, only to the channel the setup file names, and only once per PR. No other message goes out without Isac's go. The merge always waits for his go.
