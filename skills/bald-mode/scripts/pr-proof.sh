@@ -116,8 +116,22 @@ read -r has_acc has_runs < <(printf '%s\n' "$visible" | awk '
 [ "$has_acc" = 1 ] || bad "no acceptance table: header cells Before and After, PASS, FAIL or INCONCLUSIVE in every row"
 [ "$has_runs" = 1 ] || bad "no run-history table: header cells HEAD and Tree (which tree each run built), one row per run"
 
-read -r head url < <("$gh" pr view "$pr" ${repo_flag[@]+"${repo_flag[@]}"} --json headRefOid,url --jq '.headRefOid + " " + .url' 2>/dev/null)
-[ -n "${url:-}" ] || { echo "error: cannot read PR $pr" >&2; exit 2; }
+pr_state() {
+	read -r head mergeable url < <("$gh" pr view "$pr" ${repo_flag[@]+"${repo_flag[@]}"} --json headRefOid,mergeable,url --jq '.headRefOid + " " + .mergeable + " " + .url' 2>/dev/null)
+}
+pr_state
+[ -n "${url:-}" ] || { echo "error: cannot read PR $pr (outside its repo? pass -R owner/repo)" >&2; exit 2; }
+# GitHub can take a minute to move a PR to a just-pushed head. Wait for it when the body names that head.
+local_head=$(git rev-parse HEAD 2>/dev/null || true)
+if [ -n "$local_head" ] && [ "$head" != "$local_head" ] && grep -qE "^Proof head: \`?${local_head:0:7}" <<<"$visible"; then
+	for _ in $(seq 1 ${PR_PROOF_HEAD_WAIT:-18}); do
+		sleep 5
+		pr_state
+		[ "$head" = "$local_head" ] && break
+	done
+	[ "$head" = "$local_head" ] || bad "GitHub still shows head ${head:0:7}, not your ${local_head:0:7}; push it, or rerun once the PR moves"
+fi
+[ "$mergeable" != CONFLICTING ] || bad "the PR conflicts with its base; bring the base in, rerun the checks and the proof at the new head"
 head_lines=$(grep -E '^Proof head: ' <<<"$visible")
 if [ "$(grep -c . <<<"$head_lines")" -ne 1 ] || ! grep -qE "^Proof head: \`?${head:0:7}" <<<"$head_lines"; then
 	bad "need one line 'Proof head: \`${head:0:7}\`', the PR's head; rerun the proof at this head"
