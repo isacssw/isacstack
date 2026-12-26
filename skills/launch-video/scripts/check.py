@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks a rendered launch video against the hard floor: format, loudness, dead air, frame fill, contrast.
+"""Checks a rendered launch video against the hard floor: format, loudness, dead air, frame fill, flashing, contrast.
 
 Usage: check.py VIDEO.mp4 [--brand brand.json] [--sheet out.png]
 Prints one PASS / FAIL / INCONCLUSIVE line per check and exits 1 if any check fails.
@@ -41,6 +41,37 @@ def gray_frames(path, w, h, fps):
             break
         yield buf
     proc.wait()
+
+
+def flashing(path, fps):
+    """Times when over three flashes a second fill a quarter of any ninth of the picture (after WCAG 2.3.1)."""
+    w, h, bw, bh = 48, 27, 16, 9
+    lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (i / 255 for i in range(256))]
+    lo, hi, way = None, None, [0] * (w * h)
+    turns = [[] for _ in range(w * h)]
+    bad = []
+    for n, buf in enumerate(gray_frames(path, w, h, fps)):
+        lum = [lin[b] for b in buf]
+        if lo is None:
+            lo, hi = lum[:], lum[:]
+        hot = [False] * (w * h)
+        for i, y in enumerate(lum):
+            lo[i], hi[i] = min(lo[i], y), max(hi[i], y)
+            up = way[i] <= 0 and y - lo[i] >= 0.1 and lo[i] < 0.8
+            down = way[i] >= 0 and hi[i] - y >= 0.1 and y < 0.8
+            if up or down:
+                way[i] = 1 if up else -1
+                lo[i] = hi[i] = y
+                turns[i].append(n)
+            while turns[i] and turns[i][0] <= n - fps:
+                turns[i].pop(0)
+            hot[i] = len(turns[i]) >= 7
+        if sum(hot) >= bw * bh / 4 and any(
+            sum(hot[(y0 + y) * w + x0 + x] for y in range(bh) for x in range(bw)) >= bw * bh / 4
+            for y0 in range(0, h - bh + 1, 3) for x0 in range(0, w - bw + 1, 4)
+        ):
+            bad.append(n / fps)
+    return bad
 
 
 def luminance(hex_color):
@@ -137,6 +168,9 @@ def main():
 
     dark = [i / 4 for i, f in enumerate(frames) if max(f) < 30 and 0.5 < i / 4 < dur - 1.5]
     report("no black frames", "FAIL" if dark else "PASS", f"black at {dark[:5]}" if dark else "none")
+
+    flash = flashing(path, fps)
+    report("no flashing", "FAIL" if flash else "PASS", f"over 3 flashes a second around {flash[0]:.1f}s" if flash else "at most 3 flashes a second in any area")
 
     if a.brand:
         b = json.loads(Path(a.brand).read_text())["colors"]

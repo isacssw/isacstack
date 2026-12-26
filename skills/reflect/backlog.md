@@ -47,3 +47,13 @@ entry in the same PR. Drop an entry that no longer applies.
 - Change on a repeat: a check in `scripts/lint-repo.ts` that a branch adds no lines under a released version (route to
   correct).
 - Skill: correct.
+
+### Launch film built in full before the story was agreed
+
+- Seen: 2026-12-26, a launch film run asked to go straight through.
+- What happened: a feature tour, then a text-on-black cut, were each finished in full and rejected. The third version
+  started from one character and a story that reads with the sound off. A cold reviewer saw a cheap half-size cut before
+  the long render, and found black frames and a missing hit sound that contact sheets had hidden.
+- Change on a repeat: step 2 asks for a one-sentence story that works with the sound off. Step 4 has a reviewer who
+  didn't make the film watch a cheap moving cut before the full render.
+- Skill: launch-video, `SKILL.md` steps 2 and 4.
