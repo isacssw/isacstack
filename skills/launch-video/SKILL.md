@@ -56,7 +56,7 @@ corepack pnpm render <outDir>      # <slug>-launch.mp4, -square.mp4, -vertical.m
 python3 "$SKILL_DIR/scripts/check.py" <outDir>/<slug>-launch.mp4 --brand brand.json --sheet <outDir>/sheet.png
 ```
 
-Run `check.py` on all three cuts. It checks the floor: format, length, size, loudness and peak, no silent audio, no frozen picture, no black frames, content filling the frame, something on screen at 0.5 s, and AA contrast for every text token. Any FAIL blocks delivery.
+Run `check.py` on all three cuts. It checks the floor: format, length, size, loudness and peak, no silent audio, no frozen picture, no black frames, content filling the frame, something on screen at 0.5 s, no more than three flashes a second, and AA contrast for every text token. Any FAIL blocks delivery.
 
 Passing the floor is not the bar. Open the contact sheet and score the video against the scorecard in `references/hype.md`. Step frame by frame through each cut with `ffmpeg -ss <t> -frames:v 1` to catch overflow, layout jumps, typos and dead space. Fix it and render again. Two or three rounds is normal. Stop when every scorecard line is a 4 or better, and say which lines are not.
 
