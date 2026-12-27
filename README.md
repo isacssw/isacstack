@@ -87,6 +87,7 @@ Short rules bald-mode reads before applying one: [attack the premise](skills/pri
 | [show-visually](skills/show-visually/SKILL.md) | "show visually" | Turns the architecture, bug, plan or flow under discussion into a hand-drawn diagram |
 | [explainer-video](skills/explainer-video/SKILL.md) | "make an explainer video" | Turns a spike, PR, architecture or decision into a 1 to 3 minute narrated, hand-drawn MP4. Needs `uv`, `ffmpeg` and Node |
 | [launch-video](skills/launch-video/SKILL.md) | "make a launch video" | Turns a product or feature into a 20 to 35 second motion-graphics hype video with a synthesized music bed, in 16:9, square and vertical, with optional voiceover cuts. Needs `ffmpeg` and Node, plus `uv` for the voice |
+| [halftime-ad](skills/halftime-ad/SKILL.md) | "make a Super Bowl-level ad" | Turns a product into a 20 to 45 second animated 3D story with a twist, made with [Bloodshot](https://github.com/anomalyco/bloodshot), and designs a new voice for its shots. Needs an Apple Silicon Mac, `ffmpeg` and `uv` |
 
 ## How it's organised
 
