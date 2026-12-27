@@ -1,0 +1,4 @@
+interface:
+  display_name: "Halftime ad"
+  short_description: "Super Bowl-level 3D story ad with a voice made for it"
+  default_prompt: "Use $halftime-ad to make a Super Bowl-level ad for this product."
