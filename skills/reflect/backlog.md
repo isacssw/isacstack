@@ -47,3 +47,32 @@ entry in the same PR. Drop an entry that no longer applies.
 - Change on a repeat: a check in `scripts/lint-repo.ts` that a branch adds no lines under a released version (route to
   correct).
 - Skill: correct.
+
+### A rate-limited provider is retried on a sibling model
+
+- Seen: 2026-12-15, SKILLER-37 motion system and themes (T3 thread), and SKILLER-36 the same night.
+- What happened: when Antigravity's quota ran out, switching from gemini-4-neon to gemini-4-carbon failed too, because the
+  quota covers the whole account, not one model. The council seat and the independent verifier then moved to Codex
+  models, so the council had two providers, not three. Isac's fallback order arrived as a message in the night.
+- Change on a repeat: bald-mode says a quota error means the whole provider is out. Switch to the next provider in the
+  setup's fallback order, record who, from, to and when in the PR, and rerun the named model after its reset if the brief
+  named it.
+- Skill: bald-mode, Models or the setup file's fallback order.
+
+### An exit animation races a drive's click
+
+- Seen: 2026-12-15, SKILLER-37 (isacssw/skiller#11), the skills journey.
+- What happened: toasts gained a slide-out, so the drive clicked Dismiss just as a toast auto-dismissed, and the journey
+  went INCONCLUSIVE. Bisecting cost a build per commit before a probe showed the toast-out phase.
+- Change on a repeat: create-verification-skill's journey template dismisses transient UI by asserting its hidden state,
+  not by clicking it.
+- Skill: create-verification-skill (journey template), then the repo's verify skill.
+
+### Tailwind 4 transitions miss translate and scale
+
+- Seen: 2026-12-15, SKILLER-37, the settings toggle.
+- What happened: in Tailwind 4, `translate-x-*` and `scale-*` set the separate `translate` and `scale` properties, so a
+  `transition-transform` knob jumped without animating. Visual review caught it, and the tests didn't.
+- Change on a repeat: a lint in the repo (`scripts/lint-repo.ts`) that flags `transition-transform` beside `translate-*`
+  or `scale-*` classes (route to correct).
+- Skill: correct.

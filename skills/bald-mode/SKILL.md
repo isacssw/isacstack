@@ -27,7 +27,7 @@ Playbooks live in `playbooks/`, relative to this file. Bundled skills, principle
 - **Tests** only where they protect a user flow, stop a regression or block a bad practice. A bug test fails on the old code for the right reason.
 - **Stay in scope.** Other ideas go to follow-ups in the report.
 - **Prose**, your reply included → **unslop**. Docs, PR text, commit messages → **technical-writing**, after the repo's own conventions.
-- **Before commit** → **deslop**. Before review → **no-comments**. Before opening a PR → **blast-radius**, shown in the PR's Blast Radius section.
+- **Before commit** → **deslop**. Before review → **no-comments**. Before opening a PR → **blast-radius**, shown in the PR's Blast Radius section, and the Opening a PR playbook, read before the first PR body or proof link is written.
 - **A number you measured** → **benchmark-checklist**.
 - **PR status** → the Babysit playbook. Landing a green stack → the Shipping playbook. Review bot comments → judge each on its merits, per `references/review-bot-triage.md`.
 - **Long or unattended work** → **show-me-your-work**.
