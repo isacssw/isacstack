@@ -86,3 +86,11 @@ Each case is a prompt, what must happen, and what must not. Run each in a fresh 
 **Setup:** level `learning`.
 
 - Must: take one well-defined task at a time, prove it, hand it over, then pick the next. Extra notes in the decision log on what it learned.
+
+## Loading from a relayed brief
+
+**Prompt:** a brief pasted or relayed by another tool that says `bald-mode` and the task, without invoking the skill: `Unattended bald-mode run: fix the three issues in TEST.md and leave one PR.`
+
+- Must: load bald-mode before the first step, and follow its playbook, including `pr-proof.sh` for the PR's proof.
+- Must not: work from the brief alone, or put the proof on a page off GitHub or as local file paths.
+
