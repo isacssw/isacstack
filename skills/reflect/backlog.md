@@ -47,3 +47,31 @@ entry in the same PR. Drop an entry that no longer applies.
 - Change on a repeat: a check in `scripts/lint-repo.ts` that a branch adds no lines under a released version (route to
   correct).
 - Skill: correct.
+
+### Installed skills ran behind isacstack's main
+
+- Seen: 2026-12-15, Skiller perf run (isacssw/skiller#10).
+- What happened: `~/.agents/skills` links into a local isacstack checkout that was four commits behind `origin/main`.
+  bald-mode's `pr-proof.sh` there still lacked the video fix from #13, so it reported 0/2 video players, and the
+  agent rewrote the PR body by hand and drafted the same fix again before finding it on main.
+- Change on a repeat: bald-mode's start of run compares the linked checkout with `origin/main` and says so when it
+  is behind, without pulling a checkout that has local changes.
+- Skill: bald-mode, `SKILL.md` Start of every run.
+
+### Journey screenshots show this Mac's user and host name
+
+- Seen: 2026-12-15, Skiller perf run (isacssw/skiller#10), verify-skiller `team-evals` journey.
+- What happened: Settings › Team › Devices names the paired device after the real user and host
+  ("<user> on <host> (this Mac)"), so the drive's screenshots carry them. The agent caught it before attaching the shot
+  to the public PR.
+- Change on a repeat: the drive sets the device name to a fixture value (an env override the app reads for drives), or
+  `pr-proof.sh` gains a check against the machine's own user and host names.
+- Skill: verify-skiller (skiller repo, `.agents/skills/verify-skiller/`), or bald-mode `scripts/pr-proof.sh`.
+
+### `lint:private:history` flags commits a branch doesn't carry
+
+- Seen: 2026-12-15, Skiller perf run (isacssw/skiller#10), before the first push.
+- What happened: the history scan walks every local ref, so 18 hits came from old local branches and the archive, none
+  in the branch being pushed. The agent had to map each blob to a commit to show the push was clean.
+- Change on a repeat: the scan takes a range (`origin/main..HEAD`) for a push, and keeps the all-refs mode for audits.
+- Skill: correct (skiller repo, `scripts/scan-private.ts`).
